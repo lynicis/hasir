@@ -1,39 +1,39 @@
-# Graph Report - human-readable-id  (2026-12-06)
+# Graph Report - hasir  (2026-12-06)
 
 ## Corpus Check
 - 821 files · ~453,333 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 55 file(s) not represented in the graph (top: (none) 26, .proto 8, .lock 5)
+- Unclassified: 54 file(s) not represented in the graph (top: (none) 25, .proto 8, .lock 5)
 
 ## Summary
-- 7985 nodes · 16820 edges · 546 communities (380 shown, 166 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1389 edges (avg confidence: 0.77)
+- 7973 nodes · 17059 edges · 552 communities (384 shown, 168 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1447 edges (avg confidence: 0.77)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7271b597`
+- Built from commit: `ebb64da7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - src/lib/utils.ts
-- buf_resolver.go
-- context.Context
+- SDK
+- MockRepository
 - Button
 - main.go
 - email_test.go
 - CreateRepositoryRequest
 - NewMockRepository
-- profile-page-content.tsx
-- google.golang.org/protobuf/reflect/protoreflect.Message
-- RepositoryDTO
+- Button
+- TokenEnvelope
+- context.Context
 - ref_lucide_react
 - organization_pb.d.ts
 - repository-sdk-preferences-content.tsx
 - testing.T
 - with
 - main
-- InviteMemberRequest
+- Repository
 - go.uber.org/mock/gomock.Call
 - sidebar.tsx
 - eslint-config/package.json
@@ -46,7 +46,7 @@
 - CommandRunner
 - validate_pb.js
 - tasks
-- GetCommitsResponse
+- Generator
 - session/route.ts
 - dashboard/package.json
 - user/handler_test.go
@@ -56,7 +56,7 @@
 - accessibility.mdx
 - Chat & Messaging
 - registry.pb.go
-- registry_test.go
+- NewMockCommandRunner
 - next-cache-components-adoption
 - Buf Toolchain Reference
 - providers.tsx
@@ -66,30 +66,30 @@
 - polymorphism.mdx
 - Protovalidate Reference
 - user_pb.js
-- Foundations
+- The Design System Page
 - GitHttpHandler
 - compilerOptions
 - compilerOptions
-- OrganizationInviteDTO
+- MemberRole
 - Hasir Proto
 - steps
 - with
-- DocumentationHttpHandler
+- registerResourceAddressRoutes
 - dependencies
 - config.yaml
 - definitions.mdx
 - Code Generation Errors
 - providers.tsx
 - steps
-- combobox.tsx
-- organizationServiceClient
+- organization_pb.js
+- google.golang.org/protobuf/reflect/protoreflect.Message
 - registry_pb.d.ts
 - as-child.mdx
 - next-cache-components-optimizer
 - user/repository_test.go
 - user-UserService_connectquery.js
 - EmailJobQueue
-- gracefulShutdown
+- MockSdkGenerationQueue
 - shared/package.json
 - Docker Patterns
 - landing/app/page.tsx
@@ -101,7 +101,7 @@
 - Go Testing Best Practices
 - package.json
 - Hasir Stack Helm Chart
-- registryServiceClient
+- UpdateRepositoryRequest
 - Component identification with data-slot
 - Dashboard Components Instructions (`apps/dashboard/components`)
 - environment
@@ -121,7 +121,7 @@
 - steps
 - actions
 - verifyPoolConnection
-- FileTreeNode
+- google.golang.org/protobuf/runtime/protoimpl.UnknownFields
 - Design Systems from DESIGN.md
 - repository-sdk-preferences-content.tsx
 - compilerOptions
@@ -129,7 +129,7 @@
 - Testing
 - Migrating from Protoc to Buf
 - Protocol Buffers Quick Reference
-- newTestService
+- EmailJobQueue
 - scripts
 - UI SDK
 - index.ts
@@ -150,7 +150,7 @@
 - Quick Reference
 - steps
 - Requirement: Stable name-derived slugs
-- GeneratorInput
+- ResolveBufWorkspace
 - styling.mdx
 - Go Database Best Practices
 - Customization & Theming
@@ -227,14 +227,14 @@
 - Proto API Review Checklist
 - Breaking Change Errors
 - resource_address_idempotency_test.go
-- TestResourceAddressGitTransports
+- NewMockRepository
 - plugins
 - analyze
 - React Best Practices
 - Sections
 - hasir-dashboard
 - hasir-api
-- @testing-library/react
+- alert-dialog.tsx
 - Requirement: Stable name-derived slugs
 - Decisions
 - Decisions
@@ -274,7 +274,7 @@
 - Base vs Radix
 - persistence
 - Visibility
-- System Context: Hasir Platform
+- Pagination
 - proto/buf.yaml
 - Docker Deploy Instructions (`deploy/docker`)
 - proto/buf.gen.yaml
@@ -302,7 +302,7 @@
 - Tasks: Design System Migration — Terminal Brutalism
 - CreateApiKeyRequest
 - typescript-config/package.json
-- UpdateSdkPreferencesRequest
+- time.Time
 - Configuration Options
 - Matrix Strategy
 - Supply Chain Security
@@ -322,6 +322,7 @@
 - Tasks: Changesets Integration
 - Tasks: Radix Themes Migration
 - overrides
+- GetRepositoriesResponse
 - README.md
 - Plugins
 - HTTP Server with Bun.serve
@@ -448,7 +449,7 @@
 - setup-sops.sh
 - 0005. Path-Scoped Per-App SemVer Tags
 - container-security
-- config.Config
+- .Read
 - Requirements
 - markdown-renderer.tsx
 - carousel.tsx
@@ -497,7 +498,7 @@
 - OrganizationMemberDTO
 - plugins
 - scripts
-- ref_react
+- google.golang.org/protobuf/runtime/protoimpl.SizeCache
 - image
 - paths
 - empty.tsx
@@ -510,10 +511,10 @@
 - color-pair.tsx
 - rerender-no-inline-components.md
 - codecov.yaml
-- 7. Exact Git Commands
+- Registry
 - ADDED Requirements
 - Schema Evolution
-- eslint-plugin-perfectionist@^5.14.0
+- SdkGenerationJobQueue
 - Tasks
 - where-things-stand.md
 - @connectrpc/protoc-gen-connect-es@^1.7.0
@@ -527,33 +528,40 @@
 - typescript@^6.0.3
 - @vercel/otel
 - .ProcessSdkTrigger
-- config.go
+- UpdateJobStatus
 - resizable.tsx
-- sync.WaitGroup
-- proxy.ts
+- Critical Rules
+- SdkGenerationJobDTO
 - Proposal: Repo-Wide Structural Refactoring
 - tailwindcss@^4.3.5
 - .SearchItems
-- Architecture
-- TreeContextProps
+- GenerateFromRepo
+- user/service_test.go
+- MockOrganizationRepository
+- Tasks: SOPS Encrypted Secrets
+- API Service Instructions (`apps/api`)
+- SdkGenerationConfig
+- .GetPasswordResetToken
+- LoadOrGenerateHostKey
+- next@16.4.6
 
 ## God Nodes (most connected - your core abstractions)
 1. `Button()` - 88 edges
 2. `CommandRunner` - 52 edges
 3. `@testing-library/react` - 51 edges
-4. `NewMockCommandRunner()` - 47 edges
-5. `Card()` - 46 edges
-6. `CardHeader()` - 46 edges
-7. `CardTitle()` - 46 edges
-8. `useClient()` - 44 edges
-9. `CardContent()` - 44 edges
-10. `Service` - 40 edges
+4. `NewMockRepository()` - 49 edges
+5. `NewMockCommandRunner()` - 47 edges
+6. `Card()` - 46 edges
+7. `CardHeader()` - 46 edges
+8. `CardTitle()` - 46 edges
+9. `useClient()` - 44 edges
+10. `CardContent()` - 44 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Dashboard Route Resolution` --references--> `ParseBearerHeader()`  [INFERRED]
   openspec/changes/archive/2026-12-06-human-readable-id/design.md → apps/api/pkg/authentication/interceptor.go
-- `Shared Git Address Resolution` --references--> `CommandRunner`  [INFERRED]
-  openspec/changes/archive/2026-12-06-human-readable-id/design.md → apps/api/pkg/sdkgenerator/generator.go
+- `Decision 3: SOPS decrypt in koanf load path` --references--> `Config`  [INFERRED]
+  openspec/changes/archive/2026-07-26-sops-secrets/design.md → apps/api/pkg/config/config.go
 - `Key Conventions` --references--> `CommandRunner`  [INFERRED]
   AGENTS.md → apps/api/pkg/sdkgenerator/generator.go
 - `Go` --references--> `CommandRunner`  [INFERRED]
@@ -564,55 +572,55 @@
 ## Import Cycles
 - None detected.
 
-## Communities (546 total, 166 thin omitted)
+## Communities (552 total, 168 thin omitted)
 
 ### Community 0 - "src/lib/utils.ts"
-Cohesion: 0.03
-Nodes (35): Attachment(), AttachmentAction(), AttachmentMedia(), attachmentMediaVariants, attachmentVariants, Badge(), badgeVariants, Bubble() (+27 more)
-
-### Community 1 - "buf_resolver.go"
-Cohesion: 0.11
-Nodes (27): GenerateBufGenYaml(), GenerateBufYaml(), ParseProtoImports(), ParseProtoImportsFromFiles(), ResolveBsrModules(), ResolveBsrModulesWithCustom(), TestGenerateBufGenYaml_GoConnectRpc(), TestGenerateBufGenYaml_GoProtobuf() (+19 more)
-
-### Community 2 - "context.Context"
 Cohesion: 0.02
-Nodes (22): TestHandler_GetFilePreview(), detectSdksFromBufGen(), newPendingSdkGenerationJob(), toProtoSdkPreferences(), MustGetUserID(), IsUserMember(), IsUserOwner(), 4. API Package Reference (`apps/api/pkg/`) (+14 more)
+Nodes (59): Step 5: Map Component Recipes to Variants, RootLayout(), HeaderClient(), HeaderInner, MockHeader(), Header(), useIsMac(), useDebounce() (+51 more)
+
+### Community 1 - "SDK"
+Cohesion: 0.17
+Nodes (6): TestSDK_DirName(), bufGenSdkRule, baseGenerator, bufGenerator, BufGenPlugin, SDK
+
+### Community 2 - "MockRepository"
+Cohesion: 0.04
+Nodes (11): handleSshSession(), NewSshServer(), selectSshHandler(), StartSshServer(), TestSelectSshHandler(), SshSessionHandler, ApiKeyDTO, MockRepository (+3 more)
 
 ### Community 3 - "Button"
 Cohesion: 0.05
-Nodes (100): ApiKeyFormData, apiKeyFormSchema, ApiKeysSection(), handleDeleteApiKey(), handleGenerateApiKey(), NewApiKey, DangerZone(), DangerZoneProps (+92 more)
+Nodes (97): ForgotPasswordPage(), metadata, LoginPage(), metadata, metadata, RegisterPage(), metadata, ResetPasswordPage() (+89 more)
 
 ### Community 4 - "main.go"
-Cohesion: 0.05
-Nodes (10): parseGitHTTPPath(), resolveGitPath(), TestParseGitHTTPPath(), TestResolveGitPath(), IsUUID(), TestValid(), Valid(), NewCsrfInterceptor() (+2 more)
+Cohesion: 0.08
+Nodes (3): forgotPasswordTemplateData, inviteTemplateData, OperationStatus
 
 ### Community 5 - "email_test.go"
 Cohesion: 0.23
 Nodes (12): NewService(), TestForgotPasswordTemplateData(), TestForgotPasswordTemplateRendering(), TestInviteTemplateData(), TestInviteUrlGeneration(), TestNewService(), TestSendEmail_ContentType(), TestSendEmail_MessageFormat() (+4 more)
 
 ### Community 6 - "CreateRepositoryRequest"
-Cohesion: 0.09
-Nodes (3): Visibility, CreateRepositoryRequest, UpdateRepositoryRequest
+Cohesion: 0.06
+Nodes (4): Visibility, CreateRepositoryRequest, NodeType, UpdateOrganizationRequest
 
 ### Community 7 - "NewMockRepository"
-Cohesion: 0.12
-Nodes (39): NewHandler(), testAuthInterceptor(), testAuthInterceptorWithEmail(), testAuthInterceptorWithoutEmail(), TestHandler_CreateOrganization(), TestHandler_DeleteMember(), TestHandler_DeleteOrganization(), TestHandler_GetMembers() (+31 more)
+Cohesion: 0.14
+Nodes (28): NewHandler(), testAuthInterceptor(), testAuthInterceptorWithEmail(), testAuthInterceptorWithoutEmail(), TestHandler_CreateOrganization(), TestHandler_DeleteMember(), TestHandler_DeleteOrganization(), TestHandler_GetMembers() (+20 more)
 
-### Community 8 - "profile-page-content.tsx"
-Cohesion: 0.15
-Nodes (14): metadata, ProfilePage(), ProfileFormData, ProfilePageContent(), mockPush, mockRefreshSession, SdkInstallGuideDialog(), SdkInstallGuideDialogProps (+6 more)
-
-### Community 9 - "google.golang.org/protobuf/reflect/protoreflect.Message"
-Cohesion: 0.02
-Nodes (17): file_user_v1_user_proto_rawDescGZIP(), MockService, Commit_User, CreateSshKeyRequest, ForgotPasswordRequest, IsInvitationValidRequest, Key, LoginRequest (+9 more)
-
-### Community 10 - "RepositoryDTO"
+### Community 8 - "Button"
 Cohesion: 0.05
-Nodes (7): Base(), TestBase(), registerResourceAddressRoutes(), MockRepository, MockRepositoryMockRecorder, RepositoryDTO, SdkPreferencesDTO
+Nodes (64): metadata, ProfilePage(), DangerZone(), DangerZoneProps, InviteUserDialog(), InviteUserDialogProps, InviteUserFormValues, inviteUserSchema (+56 more)
+
+### Community 9 - "TokenEnvelope"
+Cohesion: 0.03
+Nodes (12): file_user_v1_user_proto_rawDescGZIP(), MockService, Service, service, ForgotPasswordRequest, LoginRequest, RegisterRequest, RenewTokensRequest (+4 more)
+
+### Community 10 - "context.Context"
+Cohesion: 0.03
+Nodes (20): toProtoSdkPreferences(), GetUserEmail(), GetUserID(), MustGetUserEmail(), TestAuthInterceptor_Interceptor(), MockService, Service, service (+12 more)
 
 ### Community 11 - "ref_lucide_react"
-Cohesion: 0.10
-Nodes (36): CloneUrls(), CloneUrlsProps, MemberItem(), MemberItemProps, permissionLabels, SDK_OPTIONS, SdkType, SdkUrls() (+28 more)
+Cohesion: 0.05
+Nodes (59): metadata, UsersPage(), CloneUrls(), CloneUrlsProps, DeleteMemberDialogProps, MemberItem(), MemberItemProps, OrganizationMember (+51 more)
 
 ### Community 12 - "organization_pb.d.ts"
 Cohesion: 0.10
@@ -620,7 +628,7 @@ Nodes (19): CreateOrganizationRequest, DeleteMemberRequest, DeleteOrganizationRe
 
 ### Community 13 - "repository-sdk-preferences-content.tsx"
 Cohesion: 0.05
-Nodes (79): InvitePage(), InvitePageProps, metadata, OrganizationLayout(), CommitsPage(), DocumentationPage(), metadata, FilesPage() (+71 more)
+Nodes (52): CommitsPage(), DocumentationPage(), metadata, FilesPage(), metadata, CommitsPage(), CommitsPageProps, metadata (+44 more)
 
 ### Community 14 - "testing.T"
 Cohesion: 0.21
@@ -632,11 +640,15 @@ Nodes (40): runs-on, steps, env, TURBO_TEAM, TURBO_TELEMETRY_DISABLED, TURBO_TOK
 
 ### Community 16 - "main"
 Cohesion: 0.06
-Nodes (43): API Service Instructions (`apps/api`), Code Map, Commands, Key Conventions, LoadOrGenerateHostKey(), NewSshServer(), StartSshServer(), TestLoadOrGenerateHostKey() (+35 more)
+Nodes (53): NewService(), NewService(), gracefulShutdown(), initTracer(), main(), NewAuthInterceptor(), TestNewAuthInterceptor(), NewOrgRepositoryAdapter() (+45 more)
 
-### Community 17 - "InviteMemberRequest"
-Cohesion: 0.05
-Nodes (8): MockService, MockServiceMockRecorder, Service, service, DeleteMemberRequest, InviteMemberRequest, UpdateMemberRoleRequest, UpdateOrganizationRequest
+### Community 17 - "Repository"
+Cohesion: 0.06
+Nodes (5): file_registry_v1_registry_proto_rawDescGZIP(), GetRepositoryRequest, Repository, SDK, SdkPreference
+
+### Community 18 - "go.uber.org/mock/gomock.Call"
+Cohesion: 0.10
+Nodes (3): MockServiceMockRecorder, MockServiceMockRecorder, MockServiceMockRecorder
 
 ### Community 19 - "sidebar.tsx"
 Cohesion: 0.06
@@ -647,8 +659,8 @@ Cohesion: 0.06
 Nodes (42): eslintConfig, eslintConfig, config, nextJsConfig, devDependencies, eslint@^10.15.0, eslint-config-prettier@^10.1.9, @eslint/js@^10.0.1 (+34 more)
 
 ### Community 21 - "Commit"
-Cohesion: 0.08
-Nodes (7): getRepoHead(), openRepoAndHead(), initTempGitRepo(), TestPgRepository_GitOperations(), toProtoCommit(), Commit, GetRecentCommitRequest
+Cohesion: 0.05
+Nodes (12): ComputePageMeta(), getRepoHead(), openRepoAndHead(), initTempGitRepo(), TestPgRepository_GitOperations(), toProtoCommit(), registryServiceClient, UnimplementedRegistryServiceHandler (+4 more)
 
 ### Community 22 - "Contributing to Hasir"
 Cohesion: 0.09
@@ -656,7 +668,7 @@ Nodes (22): All tests, API (Go), Code of Conduct, Code Style, Common Gotchas, Co
 
 ### Community 23 - "connectrpc.com/connect.Request"
 Cohesion: 0.07
-Nodes (12): testRequest, testRequest, NewUserServiceHandler(), handler, Service, UnimplementedUserServiceHandler, UserServiceClient, userServiceClient (+4 more)
+Nodes (16): MustGetUserID(), testRequest, testRequest, handler, OrganizationServiceClient, OrganizationServiceHandler, UnimplementedOrganizationServiceHandler, NewOrganizationServiceHandler() (+8 more)
 
 ### Community 24 - "validate_pb.d.ts"
 Cohesion: 0.04
@@ -667,8 +679,8 @@ Cohesion: 0.09
 Nodes (23): with, args, build-mode, bun-version, cache, cache-dependency-path, category, extra_args (+15 more)
 
 ### Community 27 - "CommandRunner"
-Cohesion: 0.03
-Nodes (113): TestService_installJsDependencies(), TestService_TriggerSdkGeneration_AutoDetectBufGen(), Code Map, Commands, Key Conventions, SDK Generator Instructions (`apps/api/pkg/sdkgenerator`), NewBufCsharpGrpcGenerator(), NewBufCsharpProtobufGenerator() (+105 more)
+Cohesion: 0.10
+Nodes (38): NewCsharpGrpcGenerator(), NewCsharpProtobufGenerator(), newProtocGenerator(), TestCsharpGrpcGenerator_Generate(), TestGoConnectRpcGenerator_Generate(), TestGoGrpcGenerator_Generate(), TestJavaGrpcGenerator_Generate(), TestJsGenerators_Generate() (+30 more)
 
 ### Community 28 - "validate_pb.js"
 Cohesion: 0.05
@@ -678,9 +690,9 @@ Nodes (40): AnyRulesSchema, BoolRulesSchema, BytesRulesSchema, DoubleRulesSchema
 Cohesion: 0.04
 Nodes (45): dependsOn, inputs, outputs, cache, cache, persistent, cache, dependsOn (+37 more)
 
-### Community 30 - "GetCommitsResponse"
-Cohesion: 0.13
-Nodes (3): ComputePageMeta(), GetCommitsRequest, GetCommitsResponse
+### Community 30 - "Generator"
+Cohesion: 0.08
+Nodes (34): Code Map, Commands, Key Conventions, SDK Generator Instructions (`apps/api/pkg/sdkgenerator`), NewBufCsharpGrpcGenerator(), NewBufCsharpProtobufGenerator(), NewBufGenerator(), TestBufCsharpGrpcGenerator() (+26 more)
 
 ### Community 31 - "session/route.ts"
 Cohesion: 0.13
@@ -691,8 +703,8 @@ Cohesion: 0.06
 Nodes (42): devDependencies, bun-types@^1.4.5, eslint@^10.15.0, eslint-config-next@16.5.0, eslint-plugin-perfectionist@^5.14.0, @happy-dom/global-registrator@^21.0.4, shadcn@^4.24.1, tailwindcss@^4.3.5 (+34 more)
 
 ### Community 33 - "user/handler_test.go"
-Cohesion: 0.17
-Nodes (28): NewHandler(), setupTestServer(), testAuthInterceptor(), TestHandler_CreateApiKey(), TestHandler_CreateSshKey(), TestHandler_DeleteAccount(), TestHandler_ForgotPassword(), TestHandler_GetApiKeys() (+20 more)
+Cohesion: 0.15
+Nodes (29): NewHandler(), setupTestServer(), testAuthInterceptor(), TestHandler_CreateApiKey(), TestHandler_CreateSshKey(), TestHandler_DeleteAccount(), TestHandler_ForgotPassword(), TestHandler_GetApiKeys() (+21 more)
 
 ### Community 34 - "Helm Chart Structure Reference"
 Cohesion: 0.06
@@ -711,16 +723,16 @@ Cohesion: 0.06
 Nodes (33): 1. Semantic HTML First, 2. Keyboard Navigation, 3. Screen Reader Support, 4. Visual Accessibility, ARIA Patterns, Color and Contrast, Color Independence, Common ARIA Attributes (+25 more)
 
 ### Community 38 - "Chat & Messaging"
-Cohesion: 0.12
-Nodes (13): Assistant activity uses Trace, Attachments use Attachment, Chat & Messaging, Code and tool output use CodeBlock, Contents, Escape hatch: the scroller hooks, Message rows use Message, Message surfaces use Bubble (+5 more)
+Cohesion: 0.20
+Nodes (10): Assistant activity uses Trace, Attachments use Attachment, Chat & Messaging, Code and tool output use CodeBlock, Contents, Escape hatch: the scroller hooks, Message rows use Message, Message surfaces use Bubble (+2 more)
 
 ### Community 39 - "registry.pb.go"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (17): Clamp(), TestClamp(), file_organization_v1_organization_proto_init(), init(), file_registry_v1_registry_proto_init(), init(), file_shared_filter_proto_init(), file_shared_filter_proto_rawDescGZIP() (+9 more)
 
-### Community 40 - "registry_test.go"
+### Community 40 - "NewMockCommandRunner"
 Cohesion: 0.13
-Nodes (18): NewService(), initGitRepoWithEmptyCommit(), TestNewService(), TestNewService_WithConfig(), TestService_GenerateSDK(), TestService_GetSdkDirName(), NewBufRegistry(), NewRegistry() (+10 more)
+Nodes (25): TestService_installJsDependencies(), TestDocumentationGenerator_Generate_NestedWorkspace(), NewDocumentationGenerator(), TestDocumentationGenerator_Generate(), TestDocumentationGenerator_Generate_NoScalarSection(), TestDocumentationGenerator_Generate_ProtocError(), TestDocumentationGenerator_Generate_WithBufYaml(), TestDocumentationGenerator_Generate_WithExistingBufGenYaml() (+17 more)
 
 ### Community 41 - "next-cache-components-adoption"
 Cohesion: 0.06
@@ -731,12 +743,12 @@ Cohesion: 0.10
 Nodes (20): Basic Structure, Breaking Change Configuration, Breaking Change Detection, BSR (Buf Schema Registry), buf.lock, Buf Toolchain Reference, buf.yaml Configuration, Build Integration (+12 more)
 
 ### Community 43 - "providers.tsx"
-Cohesion: 0.08
-Nodes (25): Code Quality, Commit Convention, Contributing, Core, Data & Communication, Deployment, Development, Development Tools (+17 more)
+Cohesion: 0.06
+Nodes (30): Architecture, Authentication, Code Quality, Commit Convention, Contributing, Core, Data & Communication, Deployment (+22 more)
 
 ### Community 44 - "testing.T"
 Cohesion: 0.06
-Nodes (72): NewSdkHttpHandler(), bearerToken(), TestDocumentationHttpHandler(), TestHandler_CreateRepository(), TestHandler_DeleteRepository(), TestHandler_GetCommits(), TestHandler_GetRecentCommit(), TestHandler_GetRepositories() (+64 more)
+Nodes (71): newTestService(), TestCreateOrganization(), TestDeleteMember(), TestRespondToInvitation(), TestUpdateMemberRole(), TestUpdateOrganization(), NewSdkHttpHandler(), TestNewSdkHttpHandler() (+63 more)
 
 ### Community 45 - "Hasir API"
 Cohesion: 0.08
@@ -744,7 +756,7 @@ Nodes (24): Acknowledgments, Adding a New RPC Method, API Documentation, Archite
 
 ### Community 46 - "dependencies"
 Cohesion: 0.05
-Nodes (40): dependencies, @bufbuild/protobuf@^2.17.0, @connectrpc/connect@^2.3.0, @connectrpc/connect-query@^2.3.1, @connectrpc/connect-web@^2.3.0, framer-motion@^15.0.1, @hasir/proto@workspace:*, @hasir/ui@workspace:* (+32 more)
+Nodes (38): dependencies, @bufbuild/protobuf@^2.17.0, @connectrpc/connect@^2.3.0, @connectrpc/connect-query@^2.3.1, framer-motion@^15.0.1, @hasir/proto@workspace:*, @hasir/ui@workspace:*, @hookform/resolvers@^7.0.12 (+30 more)
 
 ### Community 47 - "polymorphism.mdx"
 Cohesion: 0.07
@@ -758,13 +770,13 @@ Nodes (30): Any Rules, Batch Request, Bytes Rules, CEL Extension Functions, Comm
 Cohesion: 0.10
 Nodes (18): file_buf_validate_validate, file_shared_filter, PaginationSchema, CreateApiKeyRequestSchema, CreateApiKeyResponseSchema, CreateSshKeyRequestSchema, file_user_v1_user, ForgotPasswordRequestSchema (+10 more)
 
-### Community 50 - "Foundations"
-Cohesion: 0.25
-Nodes (8): Color roles, Elevation, Foundations, Motion and icons, Palette, Radius, Spacing, Typography
+### Community 50 - "The Design System Page"
+Cohesion: 0.11
+Nodes (19): Block anatomy, Checklist, Color roles, Components: Tiers and Block Anatomy, Contents, Do and Don't, Edge Cases, Elevation (+11 more)
 
 ### Community 51 - "GitHttpHandler"
-Cohesion: 0.38
-Nodes (3): writeGitSmartHttpAdvertisement(), GitHttpHandler, SdkHttpHandler
+Cohesion: 0.09
+Nodes (17): resolveGitPath(), TestResolveGitPath(), NewDocumentationHttpHandler(), writeGitSmartHttpAdvertisement(), triggerSdkGenerationAfterPush(), isValidPathComponent(), resolveValidatedSdkRepoPath(), TestIsValidPathComponent() (+9 more)
 
 ### Community 52 - "compilerOptions"
 Cohesion: 0.07
@@ -774,9 +786,9 @@ Nodes (28): compilerOptions, allowImportingTsExtensions, allowJs, esModuleIntero
 Cohesion: 0.07
 Nodes (28): compilerOptions, allowImportingTsExtensions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib (+20 more)
 
-### Community 54 - "OrganizationInviteDTO"
-Cohesion: 0.12
-Nodes (5): generateInviteToken(), TestGenerateInviteToken(), inviteInfo, InviteStatus, OrganizationInviteDTO
+### Community 54 - "MemberRole"
+Cohesion: 0.11
+Nodes (7): generateInviteToken(), TestDeleteOrganization(), TestGenerateInviteToken(), TestInviteUser(), inviteInfo, MemberRole, OrganizationInviteDTO
 
 ### Community 55 - "Hasir Proto"
 Cohesion: 0.22
@@ -790,13 +802,13 @@ Nodes (25): BUF_TOKEN, jobs, release, name, on, push, permissions, contents (+17
 Cohesion: 0.08
 Nodes (24): concurrency, jobs, version, name, on, push, permissions, contents (+16 more)
 
-### Community 58 - "DocumentationHttpHandler"
-Cohesion: 0.20
-Nodes (8): NewDocumentationHttpHandler(), isValidPathComponent(), resolveValidatedSdkRepoPath(), TestIsValidPathComponent(), ParseBearerHeader(), ParseToken(), JwtClaims, DocumentationHttpHandler
+### Community 58 - "registerResourceAddressRoutes"
+Cohesion: 0.14
+Nodes (14): ParseBearerHeader(), ParseToken(), IsUserMember(), IsUserOwner(), TestIsUserMember(), TestIsUserOwner(), registerResourceAddressRoutes(), AuthInterceptor (+6 more)
 
 ### Community 59 - "dependencies"
 Cohesion: 0.06
-Nodes (45): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, cmdk@^1.1.1, cn@^0.5.2, cobe@^2.1.0, date-fns@^4.4.0, embla-carousel-react@^8.6.0 (+37 more)
+Nodes (43): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, cmdk@^1.1.1, cn@^0.5.2, cobe@^2.1.0, date-fns@^4.4.0, input-otp@^1.5.0 (+35 more)
 
 ### Community 60 - "config.yaml"
 Cohesion: 0.09
@@ -811,20 +823,20 @@ Cohesion: 0.08
 Nodes (24): Buf: Dependency Not Found, Buf: Plugin Not Found, Buf: Remote Plugin Timeout, Buf: Version Conflict, Circular Import, Code Generation Errors, Contents, Go: Conflicting Package Names (+16 more)
 
 ### Community 63 - "providers.tsx"
-Cohesion: 0.19
-Nodes (9): geistMono, geistSans, metadata, RootLayout(), Providers(), queryClient, ThemeProvider(), connectTransport (+1 more)
+Cohesion: 0.21
+Nodes (9): geistMono, geistSans, metadata, RootLayout(), Providers(), queryClient, ThemeProvider(), SessionProvider() (+1 more)
 
 ### Community 64 - "steps"
 Cohesion: 0.07
 Nodes (28): runs-on, steps, timeout-minutes, REF_NAME, TAG, TARGET_NAME, jobs, bake (+20 more)
 
-### Community 65 - "combobox.tsx"
-Cohesion: 0.08
-Nodes (14): Step 5: Map Component Recipes to Variants, ComboboxChip(), ComboboxClear(), ComboboxInput(), ComboboxTrigger(), CommandInput(), InputGroup(), InputGroupAddon() (+6 more)
+### Community 65 - "organization_pb.js"
+Cohesion: 0.06
+Nodes (33): createOrganization, deleteMember, deleteOrganization, getOrganization, getOrganizations, inviteMember, isInvitationValid, respondToInvitation (+25 more)
 
-### Community 66 - "organizationServiceClient"
-Cohesion: 0.04
-Nodes (16): MustGetUserEmail(), Normalize(), handler, OrganizationServiceClient, organizationServiceClient, OrganizationServiceHandler, UnimplementedOrganizationServiceHandler, NewOrganizationServiceHandler() (+8 more)
+### Community 66 - "google.golang.org/protobuf/reflect/protoreflect.Message"
+Cohesion: 0.02
+Nodes (15): organizationServiceClient, file_organization_v1_organization_proto_rawDescGZIP(), Commit_User, DeleteOrganizationRequest, GetMembersRequest, GetMembersResponse, GetOrganizationRequest, GetOrganizationResponse (+7 more)
 
 ### Community 67 - "registry_pb.d.ts"
 Cohesion: 0.08
@@ -847,12 +859,12 @@ Cohesion: 0.14
 Nodes (13): createApiKey, createSshKey, deleteAccount, forgotPassword, getApiKeys, getSshKeys, login, register (+5 more)
 
 ### Community 72 - "EmailJobQueue"
-Cohesion: 0.11
-Nodes (8): NewMockQueue(), NewService(), Service, EmailJobDTO, EmailJobStatus, MockQueue, MockQueueMockRecorder, Queue
+Cohesion: 0.14
+Nodes (5): NewMockQueue(), EmailJobDTO, EmailJobStatus, MockQueue, MockQueueMockRecorder
 
-### Community 73 - "gracefulShutdown"
-Cohesion: 0.09
-Nodes (10): HandleJobRetryOrFail(), TestHandleJobRetryOrFail(), MockSdkGenerationQueue, MockSdkGenerationQueueMockRecorder, SdkGenerationJobDTO, SdkGenerationJobQueue, SdkGenerationJobStatus, SdkGenerator (+2 more)
+### Community 73 - "MockSdkGenerationQueue"
+Cohesion: 0.18
+Nodes (3): MockSdkGenerationQueue, MockSdkGenerationQueueMockRecorder, SdkTriggerJobDTO
 
 ### Community 74 - "shared/package.json"
 Cohesion: 0.09
@@ -875,8 +887,8 @@ Cohesion: 0.09
 Nodes (21): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+13 more)
 
 ### Community 79 - "file-tree.tsx"
-Cohesion: 0.16
-Nodes (21): CollapseButton, Direction, File, Folder, FolderProps, renderTreeElements(), Tree, TreeContext (+13 more)
+Cohesion: 0.13
+Nodes (22): CollapseButton, Direction, File, Folder, FolderProps, renderTreeElements(), Tree, TreeContext (+14 more)
 
 ### Community 80 - "For Component Authors"
 Cohesion: 0.10
@@ -898,9 +910,9 @@ Nodes (13): dependencies, next@16.4.6, description, @google/design.md@^0.4.0, ne
 Cohesion: 0.10
 Nodes (20): 1. Add Bitnami Repository, 2. Install the Chart, 3. Customizing Configuration, API Configuration, Architecture Overview, Background, Config & Secrets Configuration, Configuration Reference (+12 more)
 
-### Community 85 - "registryServiceClient"
-Cohesion: 0.04
-Nodes (16): NewHandler(), TestHandler_GetFileTree(), GlobalHandler, file_registry_v1_registry_proto_rawDescGZIP(), NewRegistryServiceHandler(), handler, RegistryServiceClient, registryServiceClient (+8 more)
+### Community 85 - "UpdateRepositoryRequest"
+Cohesion: 0.07
+Nodes (8): GlobalHandler, NewRegistryServiceHandler(), handler, RegistryServiceClient, RegistryServiceHandler, DeleteRepositoryRequest, UpdateRepositoryRequest, UpdateSdkPreferencesRequest
 
 ### Community 86 - "Component identification with data-slot"
 Cohesion: 0.10
@@ -974,9 +986,9 @@ Nodes (22): actions, actions/cache, actions/checkout, actions/dependency-review-
 Cohesion: 0.17
 Nodes (7): TestVerifyPoolConnection(), verifyPoolConnection(), fakePoolConn, fakePoolVerifier, pgxPoolAdapter, poolConn, poolVerifier
 
-### Community 105 - "FileTreeNode"
-Cohesion: 0.07
-Nodes (4): buildFileTreeNodes(), FileTreeNode, NodeType, SDK
+### Community 105 - "google.golang.org/protobuf/runtime/protoimpl.UnknownFields"
+Cohesion: 0.10
+Nodes (4): buildFileTreeNodes(), FileTreeNode, GetFileTreeRequest, GetFileTreeResponse
 
 ### Community 106 - "Design Systems from DESIGN.md"
 Cohesion: 0.10
@@ -984,7 +996,7 @@ Nodes (20): Contents, Coverage check, Dark mode, Design Systems from DESIGN.md, 
 
 ### Community 107 - "repository-sdk-preferences-content.tsx"
 Cohesion: 0.03
-Nodes (83): mockCreateOrganization, mockInvalidateOrganizations, mockUseClientFn, setup(), toastError, toastSuccess, mockFetch, mockClient (+75 more)
+Nodes (79): metadata, SdkPreferencesPage(), metadata, SdkPreferencesPage(), mockMutateAsync, mockParams, mockRepositoryData, renderWithContext() (+71 more)
 
 ### Community 108 - "compilerOptions"
 Cohesion: 0.06
@@ -1005,10 +1017,6 @@ Nodes (17): Contents, Different Generated Output, go_package Still Required, Imp
 ### Community 112 - "Protocol Buffers Quick Reference"
 Cohesion: 0.12
 Nodes (17): Breaking Changes Checklist, Breaking (Requires New Version), Common Buf Commands, Enum Template, Field Mask Template, Field Numbering, Message Template, Naming Conventions (+9 more)
-
-### Community 113 - "newTestService"
-Cohesion: 0.12
-Nodes (12): newTestService(), TestCreateOrganization(), TestDeleteMember(), TestDeleteOrganization(), TestInviteUser(), TestRespondToInvitation(), TestUpdateMemberRole(), TestUpdateOrganization() (+4 more)
 
 ### Community 114 - "scripts"
 Cohesion: 0.11
@@ -1043,8 +1051,8 @@ Cohesion: 0.12
 Nodes (16): 1. Match Project Style, 2. Write Proto Code, 3. Verify Changes, Add a new field, Add protovalidate constraints, Code Generation Templates, Common Tasks, Core Workflow (+8 more)
 
 ### Community 122 - "OrganizationRepository"
-Cohesion: 0.07
-Nodes (4): querySingleRow(), MockRepository, MockRepositoryMockRecorder, OrganizationDTO
+Cohesion: 0.06
+Nodes (8): Base(), TestBase(), querySingleRow(), MockRepository, MockRepositoryMockRecorder, OrganizationDTO, OrganizationRepository, Repository
 
 ### Community 123 - "5. Re-render Optimization"
 Cohesion: 0.12
@@ -1090,9 +1098,9 @@ Nodes (21): jobs, lint-test, runs-on, steps, name, on, pull_request, push (+13 m
 Cohesion: 0.10
 Nodes (20): ADDED Requirements, Purpose, Requirement: Readable dashboard navigation, Requirement: Readable Git remotes, Requirement: Stable name-derived slugs, Scenario: E2E — copy and clone on both transports, Scenario: E2E — inaccessible readable addresses do not disclose resources, Scenario: E2E — old bookmarks and client identity continue working (+12 more)
 
-### Community 134 - "GeneratorInput"
-Cohesion: 0.06
-Nodes (35): TestService_FindProtoFiles(), runBufDepUpdate(), fileExists(), hasBufConfig(), IsSkippedPath(), ResolveBufWorkspace(), resolveBufWorkUnlockedDirs(), skipDir() (+27 more)
+### Community 134 - "ResolveBufWorkspace"
+Cohesion: 0.12
+Nodes (23): TestService_FindProtoFiles(), TestBufGoProtobufGenerator(), NewBufGoProtobufGenerator(), fileExists(), hasBufConfig(), IsSkippedPath(), ResolveBufWorkspace(), resolveBufWorkUnlockedDirs() (+15 more)
 
 ### Community 135 - "styling.mdx"
 Cohesion: 0.14
@@ -1112,11 +1120,11 @@ Nodes (20): Advanced v4 Patterns, Best Practices, Container Queries, Custom Util
 
 ### Community 139 - "ref_next"
 Cohesion: 0.04
-Nodes (32): metadata, metadata, OrganizationSettingsPage(), metadata, SshConfigurationPage(), ForgotPasswordPage(), metadata, LoginPage() (+24 more)
+Nodes (28): InvitePage(), InvitePageProps, metadata, metadata, metadata, OrganizationSettingsPage(), metadata, SshConfigurationPage() (+20 more)
 
 ### Community 140 - "MockIdempotencyRepository"
 Cohesion: 0.14
-Nodes (7): IdempotencyRepository, NewMockIdempotencyRepository(), NewIdempotencyInterceptor(), TestIdempotencyInterceptor(), idempotencyInterceptor, MockIdempotencyRepository, MockIdempotencyRepositoryMockRecorder
+Nodes (6): IdempotencyRepository, NewMockIdempotencyRepository(), TestIdempotencyInterceptor(), idempotencyInterceptor, MockIdempotencyRepository, MockIdempotencyRepositoryMockRecorder
 
 ### Community 141 - "with"
 Cohesion: 0.10
@@ -1160,7 +1168,7 @@ Nodes (12): Caching Strategies, Data Cache, nextjs-app-router-patterns — detai
 
 ### Community 152 - "devDependencies"
 Cohesion: 0.09
-Nodes (23): devDependencies, eslint@^10.15.0, eslint-config-next@16.4.6, next@16.4.6, @tailwindcss/postcss@^4.3.5, @types/bun@^1.4.5, @types/node@^26.6.11, @types/react@^19.3.3 (+15 more)
+Nodes (23): devDependencies, eslint@^10.15.0, eslint-config-next@16.4.6, eslint-plugin-perfectionist@^5.14.0, @tailwindcss/postcss@^4.3.5, @types/bun@^1.4.5, @types/node@^26.6.11, @types/react@^19.3.3 (+15 more)
 
 ### Community 153 - "buf.gen.go-connect.yaml"
 Cohesion: 0.13
@@ -1215,8 +1223,8 @@ Cohesion: 0.17
 Nodes (11): Calling a Reusable Workflow, Calling with Matrix, Composite Actions, Composite vs Reusable Workflow, Creating a Composite Action, Cross-Repository Reusable Workflows, Defining a Reusable Workflow, Matrix and Reusable Workflows (+3 more)
 
 ### Community 167 - "Sync Primitives Deep Dive"
-Cohesion: 0.17
-Nodes (12): Bounded Concurrency with SetLimit, Embedding Convention, golang.org/x/sync/errgroup, golang.org/x/sync/singleflight, sync/atomic, sync.Map, sync.Mutex, sync.Once (+4 more)
+Cohesion: 0.14
+Nodes (14): Bounded Concurrency with SetLimit, Embedding Convention, Go <1.25 fallback, Go 1.25+: `wg.Go`, golang.org/x/sync/errgroup, golang.org/x/sync/singleflight, sync/atomic, sync.Map (+6 more)
 
 ### Community 168 - "Go Concurrency Best Practices"
 Cohesion: 0.17
@@ -1295,8 +1303,8 @@ Cohesion: 0.12
 Nodes (17): `add` — Add components, `apply` — Apply a preset to an existing project, `build` — Build a custom registry, Commands, Contents, `diff` — Check for updates, `docs` — Get component documentation URLs, Dry-Run Mode (+9 more)
 
 ### Community 187 - "shadcn/ui"
-Cohesion: 0.11
-Nodes (19): CLI, Component Docs, Examples, and Usage, Component Selection, Component Structure → [composition.md](./rules/composition.md), Critical Rules, Current Project Context, Design Systems from DESIGN.md, Detailed References (+11 more)
+Cohesion: 0.17
+Nodes (12): Component Docs, Examples, and Usage, Component Selection, Current Project Context, Design Systems from DESIGN.md, Detailed References, Key Fields, Key Patterns, Principles (+4 more)
 
 ### Community 188 - "Styling & Customization"
 Cohesion: 0.15
@@ -1327,8 +1335,8 @@ Cohesion: 0.15
 Nodes (13): Branching Model, Hasir Platform Monorepo Release Strategy, Key Rules, Release Process, Release Strategy, Rollback, Step 1: Create a Changeset, Step 2: Version Packages PR (+5 more)
 
 ### Community 195 - "auth-interceptor.ts"
-Cohesion: 0.19
-Nodes (13): onSubmit(), authInterceptor(), destroySession(), isPublicMethod(), isPublicPage(), publicMethods, redirectToLogin(), mockLocation (+5 more)
+Cohesion: 0.16
+Nodes (15): onSubmit(), authInterceptor(), destroySession(), isPublicMethod(), isPublicPage(), publicMethods, redirectToLogin(), mockLocation (+7 more)
 
 ### Community 196 - ".golangci.yaml"
 Cohesion: 0.20
@@ -1395,12 +1403,12 @@ Cohesion: 0.20
 Nodes (10): Breaking Change Categories, Breaking Change Errors, ENUM_VALUE_NO_DELETE, FIELD_NO_DELETE, FIELD_SAME_JSON_NAME, FIELD_SAME_NUMBER, FIELD_SAME_ONEOF, FIELD_SAME_TYPE (+2 more)
 
 ### Community 212 - "resource_address_idempotency_test.go"
-Cohesion: 0.12
-Nodes (10): NewSdkSshHandler(), parseSdkPath(), TestNewSdkSshHandler(), TestParseSdkPath(), TestContextKeys(), detectMimeType(), TestDetectMimeType(), contextKey (+2 more)
+Cohesion: 0.17
+Nodes (9): parseGitHTTPPath(), TestParseGitHTTPPath(), NewSdkSshHandler(), parseSdkPath(), TestNewSdkSshHandler(), TestParseSdkPath(), detectMimeType(), TestDetectMimeType() (+1 more)
 
-### Community 213 - "TestResourceAddressGitTransports"
+### Community 213 - "NewMockRepository"
 Cohesion: 0.06
-Nodes (38): NewGitHttpHandler(), TestGitHTTPAliases(), TestGitHTTPUnavailableReadableAddress(), getLatestCommitHash(), lockRepoRefUpdate(), NewGitSshHandler(), resolveHeadCommit(), TestGitSSHAliases() (+30 more)
+Nodes (61): NewGitHttpHandler(), TestGitHTTPAliases(), TestGitHTTPUnavailableReadableAddress(), getLatestCommitHash(), lockRepoRefUpdate(), NewGitSshHandler(), resolveHeadCommit(), TestGitSSHAliases() (+53 more)
 
 ### Community 214 - "plugins"
 Cohesion: 0.18
@@ -1426,9 +1434,9 @@ Nodes (11): hasir-api, NEXT_PUBLIC_API_URL, condition, depends_on, environment, 
 Cohesion: 0.18
 Nodes (11): postgres, depends_on, expose, image, networks, ports, restart, stop_grace_period (+3 more)
 
-### Community 220 - "@testing-library/react"
-Cohesion: 0.04
-Nodes (65): DeleteMemberDialog(), DeleteMemberDialogProps, DeleteOrganizationDialog(), DeleteOrganizationDialogProps, DeleteRepositoryDialog(), DeleteRepositoryDialogProps, mockedUseClient, mockForgotPassword (+57 more)
+### Community 220 - "alert-dialog.tsx"
+Cohesion: 0.18
+Nodes (20): DeleteMemberDialog(), DeleteOrganizationDialog(), DeleteOrganizationDialogProps, DeleteRepositoryDialog(), DeleteRepositoryDialogProps, RepositoriesListProps, OrganizationRepository, RepositoryItem() (+12 more)
 
 ### Community 221 - "Requirement: Stable name-derived slugs"
 Cohesion: 0.10
@@ -1527,8 +1535,8 @@ Cohesion: 0.40
 Nodes (4): Code Map, Commands, Helm Chart Instructions (`deploy/helm`), Key Conventions
 
 ### Community 245 - "7. Exact Git Commands"
-Cohesion: 0.15
-Nodes (10): 5. Migration Strategy, 6. Git History Preservation Strategy, Evaluation of Approaches, Git Filter-Branch, Git Filter-Repo (Recommended), Git Merge with Unrelated Histories, Git Submodules, Git Subtree (+2 more)
+Cohesion: 0.10
+Nodes (19): 5. Migration Strategy, 6. Git History Preservation Strategy, 7. Exact Git Commands, Evaluation of Approaches, Git Filter-Branch, Git Filter-Repo (Recommended), Git Merge with Unrelated Histories, Git Submodules (+11 more)
 
 ### Community 246 - "postgres"
 Cohesion: 0.22
@@ -1586,9 +1594,9 @@ Nodes (9): persistence, accessMode, enabled, size, storageClass, persistence, re
 Cohesion: 0.40
 Nodes (4): Visibility, PRIVATE, PUBLIC, UNSPECIFIED
 
-### Community 260 - "System Context: Hasir Platform"
-Cohesion: 0.18
-Nodes (10): AuthInterceptor, 1. System Overview, 2. Tech Stack, 3. Directory Structure, 5. ConnectRPC Interceptor Chain, 6. Dashboard Client Architecture, 7. Key Workflows & CLI Commands, 8. Release Channels (three independent) (+2 more)
+### Community 260 - "Pagination"
+Cohesion: 0.11
+Nodes (4): Normalize(), Pagination, Key, KeyResponse
 
 ### Community 261 - "proto/buf.yaml"
 Cohesion: 0.22
@@ -1694,6 +1702,10 @@ Nodes (6): 1. Global Tokens & Typography, 2. Core UI Components, 3. Settings Pag
 Cohesion: 0.22
 Nodes (8): license, name, private, publishConfig, access, scripts, sec, version
 
+### Community 288 - "time.Time"
+Cohesion: 0.10
+Nodes (4): generateTestToken(), InviteStatus, RefreshTokensDTO, SshKeyDTO
+
 ### Community 289 - "Configuration Options"
 Cohesion: 0.33
 Nodes (6): `access`, `baseBranch`, `changelog`, `commit`, Configuration Options, `updateInternalDependencies`
@@ -1731,8 +1743,8 @@ Cohesion: 0.33
 Nodes (3): NewMockSdkGenerator(), MockSdkGenerator, MockSdkGeneratorMockRecorder
 
 ### Community 299 - "login/route.ts"
-Cohesion: 0.18
-Nodes (10): POST(), LoginInput, mockDecodeJwt, mockLogin, mockSaveSession, SessionInput, transport, idempotencyInterceptor() (+2 more)
+Cohesion: 0.17
+Nodes (11): POST(), LoginInput, mockDecodeJwt, mockLogin, mockSaveSession, SessionInput, transport, @connectrpc/connect-web@^2.3.0 (+3 more)
 
 ### Community 300 - "managed"
 Cohesion: 0.25
@@ -1763,8 +1775,8 @@ Cohesion: 0.22
 Nodes (9): overrides, fast-uri, fflate, @hono/node-server, minimatch, next, postcss, sharp (+1 more)
 
 ### Community 309 - "README.md"
-Cohesion: 0.16
-Nodes (8): Currently: `log`, `otel`. The Go side has equivalents in `apps/api/pkg/log`., See ADR-0001 §13 (Baseline Production Hooks) for the convention., Stub package `@hasir/shared` — re-exported cross-cutting helpers., Recognition, Reporting a Vulnerability, Scope, Security Policy, Supported Versions
+Cohesion: 0.09
+Nodes (16): 1. System Overview, 2. Tech Stack, 3. Directory Structure, 6. Dashboard Client Architecture, 7. Key Workflows & CLI Commands, 8. Release Channels (three independent), 9. Coding & Contribution Rules, System Context: Hasir Platform (+8 more)
 
 ### Community 310 - "Plugins"
 Cohesion: 0.40
@@ -1879,8 +1891,8 @@ Cohesion: 0.33
 Nodes (5): Role, AUTHOR, OWNER, READER, UNSPECIFIED
 
 ### Community 342 - "CreateOrganizationRequest"
-Cohesion: 0.04
-Nodes (7): file_organization_v1_organization_proto_rawDescGZIP(), Role, CreateOrganizationRequest, GetMembersRequest, GetMembersResponse, InvitationMember, Member
+Cohesion: 0.05
+Nodes (6): Role, CreateOrganizationRequest, InvitationMember, InviteMemberRequest, Member, UpdateMemberRoleRequest
 
 ### Community 343 - "Tasks: CodeQL Code Scanning"
 Cohesion: 0.50
@@ -1940,7 +1952,7 @@ Nodes (3): engines, bun, node
 
 ### Community 358 - "organization-settings-form.tsx"
 Cohesion: 0.03
-Nodes (78): DashboardPage(), metadata, metadata, RepositoriesPage(), metadata, UsersPage(), ReadableRepositoryLayout(), metadata (+70 more)
+Nodes (83): DashboardPage(), metadata, OrganizationLayout(), metadata, RepositoriesPage(), ReadableRepositoryLayout(), metadata, SettingsPage() (+75 more)
 
 ### Community 436 - "postgresql"
 Cohesion: 0.33
@@ -1954,9 +1966,9 @@ Nodes (10): 0005. Path-Scoped Per-App SemVer Tags, Alternatives considered, Bene
 Cohesion: 0.50
 Nodes (4): name, runs-on, timeout-minutes, container-security
 
-### Community 446 - "config.Config"
-Cohesion: 0.06
-Nodes (24): NewConfigReader(), TestConfigRedaction(), TestEnvConfig_Read(), TestJsonConfig_Read(), TestLoadSops(), TestNewConfigReader(), TestPostgresConfig_GetPostgresDsn(), TestSdkGenerationConfig() (+16 more)
+### Community 446 - ".Read"
+Cohesion: 0.13
+Nodes (10): NewConfigReader(), TestEnvConfig_Read(), TestJsonConfig_Read(), TestLoadSops(), TestNewConfigReader(), TestSdkGenerationConfig(), ConfigReader, EnvConfig (+2 more)
 
 ### Community 447 - "Requirements"
 Cohesion: 0.22
@@ -1967,8 +1979,8 @@ Cohesion: 0.17
 Nodes (11): components, MarkdownRenderer(), MarkdownRendererProps, react-markdown@^10.1.0, rehype-raw@^7.0.0, rehype-sanitize@^6.0.0, remark-gfm@^4.0.1, react-markdown (+3 more)
 
 ### Community 450 - "carousel.tsx"
-Cohesion: 0.16
-Nodes (13): Parts UI SDK Doesn't Have, CarouselApi, CarouselContent(), CarouselContext, CarouselContextProps, CarouselItem(), CarouselNext(), CarouselOptions (+5 more)
+Cohesion: 0.14
+Nodes (15): Parts UI SDK Doesn't Have, embla-carousel-react@^8.6.0, CarouselApi, CarouselContent(), CarouselContext, CarouselContextProps, CarouselItem(), CarouselNext() (+7 more)
 
 ### Community 451 - "engines"
 Cohesion: 0.67
@@ -1987,16 +1999,12 @@ Cohesion: 0.33
 Nodes (6): secrets, jwtSecret, smtp, sopsAgeKey, password, username
 
 ### Community 498 - "registry/service_test.go"
-Cohesion: 0.17
-Nodes (5): NewMockOrganizationRepository(), TestOrgRepositoryAdapter_GetMemberRole(), MockOrganizationRepository, MockOrganizationRepositoryMockRecorder, bufGenSdkRule
+Cohesion: 0.10
+Nodes (35): detectSdksFromBufGen(), TestDetectSdksFromBufGen(), ResolveBsrModules(), ResolveBsrModulesWithCustom(), TestResolveBsrModules(), TestResolveBsrModulesWithCustom(), buildCsharpGrpcArgs(), buildCsharpProtobufArgs() (+27 more)
 
 ### Community 500 - "plugins"
 Cohesion: 0.40
 Nodes (4): plugins, out, remote, version
-
-### Community 502 - "ref_react"
-Cohesion: 0.06
-Nodes (34): RootLayout(), mockMutateAsync, mockParams, mockRepositoryData, renderWithContext(), RepositoryContextWrapper(), HeaderClient(), HeaderInner (+26 more)
 
 ### Community 503 - "image"
 Cohesion: 0.60
@@ -2027,12 +2035,12 @@ Cohesion: 0.50
 Nodes (4): Breaking Change Detection, Code Quality, Linting Rules, Pre-commit Hooks
 
 ### Community 512 - "color-pair.tsx"
-Cohesion: 0.11
-Nodes (21): ColorPair(), contrast(), luminance(), toHex(), toRgb(), defaultStates, previewState(), StateMatrix() (+13 more)
+Cohesion: 0.23
+Nodes (10): ColorPair(), contrast(), luminance(), toHex(), toRgb(), defaultStates, previewState(), StateMatrix() (+2 more)
 
-### Community 515 - "7. Exact Git Commands"
-Cohesion: 0.22
-Nodes (9): 7. Exact Git Commands, Rollback Procedure, Step 1: Initialize the Monorepo, Step 2: Migrate the API Repository, Step 3: Migrate the Dashboard Repository, Step 4: Migrate the Protobuf Repository, Step 5: Migrate the Helm Charts Repository, Step 6: Migrate the Docker Images Repository (+1 more)
+### Community 515 - "Registry"
+Cohesion: 0.16
+Nodes (3): sync.Pool, mockGenerator, Registry
 
 ### Community 516 - "ADDED Requirements"
 Cohesion: 0.25
@@ -2042,9 +2050,9 @@ Nodes (7): ADDED Requirements, Requirement: Behavior Preservation Across Refacto
 Cohesion: 0.33
 Nodes (6): Adding Fields, Deprecating and Removing Fields, Replacing Fields with Different Types, Schema Evolution, Testing Schema Evolution, Versioning Strategy
 
-### Community 518 - "eslint-plugin-perfectionist@^5.14.0"
-Cohesion: 0.33
-Nodes (4): eslint-plugin-perfectionist@^5.14.0, wrangler@^4.165.0, eslint-plugin-perfectionist, wrangler
+### Community 518 - "SdkGenerationJobQueue"
+Cohesion: 0.26
+Nodes (5): HandleJobRetryOrFail(), TestHandleJobRetryOrFail(), SdkGenerationJobQueue, SdkGenerator, SdkTriggerProcessor
 
 ### Community 519 - "Tasks"
 Cohesion: 0.25
@@ -2070,41 +2078,57 @@ Nodes (6): Agent Instructions, Commands, Commit Attribution, External References
 Cohesion: 0.38
 Nodes (3): NewMockSdkTriggerProcessor(), MockSdkTriggerProcessor, MockSdkTriggerProcessorMockRecorder
 
-### Community 536 - "sync.WaitGroup"
-Cohesion: 0.67
-Nodes (3): Go <1.25 fallback, Go 1.25+: `wg.Go`, sync.WaitGroup
+### Community 534 - "UpdateJobStatus"
+Cohesion: 0.21
+Nodes (5): BuildJobStatusUpdateQuery(), TestBuildJobStatusUpdateQuery(), UpdateJobStatus(), JobTableQueries, SdkGenerationJobStatus
 
-### Community 537 - "proxy.ts"
-Cohesion: 0.38
-Nodes (5): addSecurityHeaders(), config, csrfMethods, proxy(), publicPaths
+### Community 536 - "Critical Rules"
+Cohesion: 0.15
+Nodes (10): Streaming, anchoring, and jump-to-latest are built in, Chat & Messaging → [chat.md](./rules/chat.md), CLI, Component Structure → [composition.md](./rules/composition.md), Critical Rules, Forms & Inputs → [forms.md](./rules/forms.md), Icons → [icons.md](./rules/icons.md), Styling & Tailwind → [styling.md](./rules/styling.md) (+2 more)
 
 ### Community 538 - "Proposal: Repo-Wide Structural Refactoring"
 Cohesion: 0.29
 Nodes (6): Affected Apps & Packages, Implementation Branch, Non-goals, Proposal: Repo-Wide Structural Refactoring, Schema, Protobuf & Secrets Impact, Summary
 
-### Community 543 - "Architecture"
+### Community 539 - "tailwindcss@^4.3.5"
+Cohesion: 0.33
+Nodes (4): tailwindcss@^4.3.5, @types/react-dom@^19.3.0, tailwindcss, @types/react-dom
+
+### Community 541 - "GenerateFromRepo"
+Cohesion: 0.27
+Nodes (5): runBufDepUpdate(), GenerateFromRepo(), BufWorkspace, DocumentationGenerator, GeneratorOutput
+
+### Community 544 - "MockOrganizationRepository"
+Cohesion: 0.31
+Nodes (4): MockOrganizationRepository, MockOrganizationRepositoryMockRecorder, OrganizationRepository, OrganizationRepositoryAdapter
+
+### Community 546 - "Tasks: SOPS Encrypted Secrets"
+Cohesion: 0.25
+Nodes (7): TestConfigRedaction(), 1. Go Config — Redaction Struct Tags, 2. SOPS Decryption on Config Load, 3. Age Key Setup and Config Encryption, 4. Helm Chart — Age Key Mount, 5. Integration Verification, Tasks: SOPS Encrypted Secrets
+
+### Community 547 - "API Service Instructions (`apps/api`)"
 Cohesion: 0.40
-Nodes (5): Architecture, Authentication, Routing, State Management, Transport Layer
+Nodes (4): API Service Instructions (`apps/api`), Code Map, Commands, Key Conventions
 
 ## Knowledge Gaps
-- **84 isolated node(s):** `ADR-0001`, `ADR-0001`, `DATABASE_URI`, `./.agents/bin/go-lsp`, `./.agents/bin/ts-lsp` (+79 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3996 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **166 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **84 isolated node(s):** `./.agents/bin/ts-lsp`, `./.agents/bin/go-lsp`, `uvx`, `postgres-mcp`, `DATABASE_URI` (+79 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3990 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **168 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Phase 1: Go API (`apps/api`)` connect `main` to `DocumentationHttpHandler`, `CommandRunner`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
-- **What connects `ADR-0001`, `ADR-0001`, `DATABASE_URI` to the rest of the system?**
+- **Why does `Phase 1: Go API (`apps/api`)` connect `main` to `CommandRunner`, `GitHttpHandler`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **What connects `./.agents/bin/ts-lsp`, `./.agents/bin/go-lsp`, `uvx` to the rest of the system?**
   _84 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `src/lib/utils.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.026525198938992044 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.019719648372535044 - nodes in this community are weakly interconnected._
 - **Why does `Design: Repo-Wide Structural Refactoring` connect `main` to `Button`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
-- **Should `buf_resolver.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.11397849462365592 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Should `MockRepository` be split into smaller, more focused modules?**
+  _Cohesion score 0.044622044622044624 - nodes in this community are weakly interconnected._
 - **Why does `Phase 2: Dashboard & Shared UI (`apps/dashboard`, `packages/ui`)` connect `Button` to `main`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
-- **Should `context.Context` be split into smaller, more focused modules?**
-  _Cohesion score 0.023464208018232673 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Should `Button` be split into smaller, more focused modules?**
+  _Cohesion score 0.04883485309017224 - nodes in this community are weakly interconnected._

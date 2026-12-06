@@ -4691,12 +4691,6 @@
     "ast_hash": "f1714cf6a2c5e90ee39613247d723f2e",
     "semantic_hash": ""
   },
-  "openspec/changes/human-readable-id/.openspec.yaml": {
-    "mtime": 1796492403.9534771,
-    "seen": 1796492517.7626398,
-    "ast_hash": "49ad51c3af418886b29339fd7ce960a5",
-    "semantic_hash": ""
-  },
   "packages/ui/src/styles/base.css": {
     "mtime": 1796492259.305267,
     "seen": 1796492517.7626922,
@@ -4757,12 +4751,6 @@
     "ast_hash": "ef96ea4d6b3aee1d072588e50b936cf0",
     "semantic_hash": ""
   },
-  "openspec/changes/human-readable-id/proposal.md": {
-    "mtime": 1796493243.7258053,
-    "seen": 1796494866.587115,
-    "ast_hash": "e33837988f7ac1e9c104128203274a1a",
-    "semantic_hash": ""
-  },
   ".github/actions/generate-protobuf/action.yml": {
     "mtime": 1796493479.3897636,
     "seen": 1796494866.577871,
@@ -4797,24 +4785,6 @@
     "mtime": 1796494014.8313897,
     "seen": 1796494866.579393,
     "ast_hash": "c6ec20a1311e877a7cee39d2af01137b",
-    "semantic_hash": ""
-  },
-  "openspec/changes/human-readable-id/design.md": {
-    "mtime": 1796493243.7277792,
-    "seen": 1796494866.587114,
-    "ast_hash": "e7d9b6fe8929e3659c016eeb52390e5d",
-    "semantic_hash": ""
-  },
-  "openspec/changes/human-readable-id/specs/resource-addressing/spec.md": {
-    "mtime": 1796492630.8539429,
-    "seen": 1796494866.587115,
-    "ast_hash": "9672d8c63154e95e2576219225fa8e8b",
-    "semantic_hash": ""
-  },
-  "openspec/changes/human-readable-id/tasks.md": {
-    "mtime": 1796558681.4541285,
-    "seen": 1796559390.344831,
-    "ast_hash": "f7b6129a10c606eb8771ba91b6867c02",
     "semantic_hash": ""
   },
   "apps/api/resource_addresses.go": {
@@ -4941,6 +4911,48 @@
     "mtime": 1796557492.2601314,
     "seen": 1796559390.3388412,
     "ast_hash": "182b745f2cf302ee79daf05ff709bb8a",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-06-human-readable-id/.openspec.yaml": {
+    "mtime": 1796492403.9534771,
+    "seen": 1796562340.558424,
+    "ast_hash": "49ad51c3af418886b29339fd7ce960a5",
+    "semantic_hash": ""
+  },
+  ".changeset/floppy-chefs-study.md": {
+    "mtime": 1796559475.5592124,
+    "seen": 1796562340.562795,
+    "ast_hash": "c59a3cbd57baf568fbdfa155866feb01",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-06-human-readable-id/design.md": {
+    "mtime": 1796493243.7277792,
+    "seen": 1796562340.5636659,
+    "ast_hash": "e7d9b6fe8929e3659c016eeb52390e5d",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-06-human-readable-id/proposal.md": {
+    "mtime": 1796493243.7258053,
+    "seen": 1796562340.563667,
+    "ast_hash": "e33837988f7ac1e9c104128203274a1a",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-06-human-readable-id/specs/resource-addressing/spec.md": {
+    "mtime": 1796492630.8539429,
+    "seen": 1796562340.563667,
+    "ast_hash": "9672d8c63154e95e2576219225fa8e8b",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-06-human-readable-id/tasks.md": {
+    "mtime": 1796559665.708763,
+    "seen": 1796562340.563668,
+    "ast_hash": "c507cd47887bedc00a13e50dc8ad4299",
+    "semantic_hash": ""
+  },
+  "openspec/specs/resource-addressing/spec.md": {
+    "mtime": 1796560503.1338427,
+    "seen": 1796562340.563731,
+    "ast_hash": "51aa6496a6a9ea73460cfd23165e4b68",
     "semantic_hash": ""
   }
 }
