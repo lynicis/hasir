@@ -185,12 +185,14 @@ func (s *service) GetRepository(
 	}
 
 	return &registryv1.Repository{
-		Id:             repo.Id,
-		Name:           repo.Name,
-		OrganizationId: repo.OrganizationId,
-		Visibility:     proto.ReverseVisibilityMap[repo.Visibility],
-		SdkPreferences: toProtoSdkPreferences(sdkPreferences),
-		ManagedByBuf:   repo.ManagedByBuf,
+		Id:               repo.Id,
+		Name:             repo.Name,
+		OrganizationId:   repo.OrganizationId,
+		Slug:             &repo.Slug,
+		OrganizationSlug: &repo.OrganizationSlug,
+		Visibility:       proto.ReverseVisibilityMap[repo.Visibility],
+		SdkPreferences:   toProtoSdkPreferences(sdkPreferences),
+		ManagedByBuf:     repo.ManagedByBuf,
 	}, nil
 }
 
@@ -249,11 +251,13 @@ func (s *service) GetRepositories(
 	var resp []*registryv1.Repository
 	for _, repository := range *repositories {
 		resp = append(resp, &registryv1.Repository{
-			Id:             repository.Id,
-			Name:           repository.Name,
-			Visibility:     proto.ReverseVisibilityMap[repository.Visibility],
-			SdkPreferences: toProtoSdkPreferences(sdkPrefsMap[repository.Id]),
-			ManagedByBuf:   repository.ManagedByBuf,
+			Id:               repository.Id,
+			Name:             repository.Name,
+			Slug:             &repository.Slug,
+			OrganizationSlug: &repository.OrganizationSlug,
+			Visibility:       proto.ReverseVisibilityMap[repository.Visibility],
+			SdkPreferences:   toProtoSdkPreferences(sdkPrefsMap[repository.Id]),
+			ManagedByBuf:     repository.ManagedByBuf,
 		})
 	}
 

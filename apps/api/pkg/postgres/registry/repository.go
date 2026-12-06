@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"time"
 
 	"connectrpc.com/connect"
@@ -15,6 +16,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"hasir/api/internal/registry"
+	"hasir/api/internal/resourceslug"
 	"hasir/api/pkg/config"
 	"hasir/api/pkg/postgres"
 )
@@ -25,6 +27,10 @@ var (
 	ErrFailedAcquireConnection = connect.NewError(connect.CodeInternal, errors.New("failed to acquire connection"))
 	ErrUniqueViolationCode     = "23505"
 )
+
+const repositoryWithOrganization = `SELECT r.*, COALESCE(o.slug, '') AS organization_slug
+		FROM repositories r
+		LEFT JOIN organizations o ON o.id = r.organization_id AND o.deleted_at IS NULL`
 
 type PgRepository struct {
 	connectionPool *pgxpool.Pool
@@ -71,33 +77,45 @@ func (r *PgRepository) CreateRepository(ctx context.Context, repo *registry.Repo
 	defer connection.Release()
 
 	now := time.Now().UTC()
-	sql := `INSERT INTO repositories (id, name, created_by, organization_id, path, visibility, managed_by_buf, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
-	if _, err = connection.Exec(ctx, sql,
-		repo.Id,
-		repo.Name,
-		repo.CreatedBy,
-		repo.OrganizationId,
-		repo.Path,
-		repo.Visibility,
-		repo.ManagedByBuf,
-		now,
-		&now,
-	); err != nil {
-		span.RecordError(err)
+	sql := `INSERT INTO repositories (id, name, created_by, organization_id, path, visibility, managed_by_buf, created_at, updated_at, slug)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
+	// The service escapes names for storage. Normalize the original display name.
+	base := resourceslug.Base(html.UnescapeString(repo.Name), "repository", "repo-")
+	for ordinal := 1; ; ordinal++ {
+		slug := base
+		if ordinal > 1 {
+			slug = fmt.Sprintf("%s--%d", base, ordinal)
+		}
+		if _, err = connection.Exec(ctx, sql,
+			repo.Id,
+			repo.Name,
+			repo.CreatedBy,
+			repo.OrganizationId,
+			repo.Path,
+			repo.Visibility,
+			repo.ManagedByBuf,
+			now,
+			&now,
+			slug,
+		); err == nil {
+			repo.Slug = slug
+			return nil
+		}
 
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == ErrUniqueViolationCode {
+			if pgErr.ConstraintName == "idx_repositories_organization_slug" {
+				continue
+			}
+			span.RecordError(err)
 			return ErrRepositoryAlreadyExists
 		}
-
+		span.RecordError(err)
 		return connect.NewError(
 			connect.CodeInternal,
 			errors.New("failed to execute insert repository query"),
 		)
 	}
-
-	return nil
 }
 
 func (r *PgRepository) GetRepositoryByName(ctx context.Context, name string) (*registry.RepositoryDTO, error) {
@@ -116,7 +134,7 @@ func (r *PgRepository) GetRepositoryByName(ctx context.Context, name string) (*r
 	}
 	defer connection.Release()
 
-	sql := "SELECT * FROM repositories WHERE name = $1 AND deleted_at IS NULL"
+	sql := repositoryWithOrganization + " WHERE r.name = $1 AND r.deleted_at IS NULL"
 
 	var rows pgx.Rows
 	rows, err = connection.Query(ctx, sql, name)
@@ -160,7 +178,7 @@ func (r *PgRepository) GetRepositories(ctx context.Context, page, pageSize int) 
 	defer connection.Release()
 
 	offset := (page - 1) * pageSize
-	sql := "SELECT * FROM repositories WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT $1 OFFSET $2"
+	sql := repositoryWithOrganization + " WHERE r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT $1 OFFSET $2"
 
 	var rows pgx.Rows
 	rows, err = connection.Query(ctx, sql, pageSize, offset)
@@ -204,9 +222,7 @@ func (r *PgRepository) GetRepositoriesByUser(ctx context.Context, userId string,
 	defer connection.Release()
 
 	offset := (page - 1) * pageSize
-	sql := `
-		SELECT r.*
-		FROM repositories r
+	sql := repositoryWithOrganization + `
 		INNER JOIN organization_members m ON m.organization_id = r.organization_id
 		WHERE m.user_id = $1 AND r.deleted_at IS NULL
 		ORDER BY r.created_at DESC
@@ -244,7 +260,7 @@ func (r *PgRepository) GetRepositoriesByOrganizationId(ctx context.Context, orga
 	}
 	defer connection.Release()
 
-	sql := "SELECT * FROM repositories WHERE organization_id = $1 AND deleted_at IS NULL"
+	sql := repositoryWithOrganization + " WHERE r.organization_id = $1 AND r.deleted_at IS NULL"
 
 	rows, err := connection.Query(ctx, sql, organizationId)
 	if err != nil {
@@ -346,9 +362,7 @@ func (r *PgRepository) GetRepositoriesByUserAndOrganization(ctx context.Context,
 	defer connection.Release()
 
 	offset := (page - 1) * pageSize
-	sql := `
-		SELECT r.*
-		FROM repositories r
+	sql := repositoryWithOrganization + `
 		INNER JOIN organization_members m ON m.organization_id = r.organization_id
 		WHERE m.user_id = $1 AND r.organization_id = $2 AND r.deleted_at IS NULL
 		ORDER BY r.created_at DESC
@@ -422,7 +436,7 @@ func (r *PgRepository) GetRepositoryById(ctx context.Context, id string) (*regis
 	}
 	defer connection.Release()
 
-	sql := "SELECT * FROM repositories WHERE id = $1 AND deleted_at IS NULL"
+	sql := repositoryWithOrganization + " WHERE r.id = $1 AND r.deleted_at IS NULL"
 
 	var rows pgx.Rows
 	rows, err = connection.Query(ctx, sql, id)
@@ -442,6 +456,30 @@ func (r *PgRepository) GetRepositoryById(ctx context.Context, id string) (*regis
 		return nil, connect.NewError(connect.CodeInternal, errors.New("failed to collect row"))
 	}
 
+	return &repo, nil
+}
+
+func (r *PgRepository) GetRepositoryBySlug(ctx context.Context, organizationSlug, repositorySlug string) (*registry.RepositoryDTO, error) {
+	ctx, span := r.tracer.Start(ctx, "GetRepositoryBySlug")
+	defer span.End()
+
+	const query = repositoryWithOrganization + `
+		WHERE o.slug = $1 AND r.slug = $2 AND r.deleted_at IS NULL`
+	rows, err := r.connectionPool.Query(ctx, query, organizationSlug, repositorySlug)
+	if err != nil {
+		span.RecordError(err)
+		return nil, connect.NewError(connect.CodeInternal, errors.New("failed to query repository by slug"))
+	}
+	defer rows.Close()
+
+	repo, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[registry.RepositoryDTO])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrRepositoryNotFound
+	}
+	if err != nil {
+		span.RecordError(err)
+		return nil, connect.NewError(connect.CodeInternal, errors.New("failed to collect row"))
+	}
 	return &repo, nil
 }
 

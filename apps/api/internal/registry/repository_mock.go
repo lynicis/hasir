@@ -264,6 +264,21 @@ func (mr *MockRepositoryMockRecorder) GetRepositoryByName(ctx, name any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepositoryByName", reflect.TypeOf((*MockRepository)(nil).GetRepositoryByName), ctx, name)
 }
 
+// GetRepositoryBySlug mocks base method.
+func (m *MockRepository) GetRepositoryBySlug(ctx context.Context, organizationSlug, repositorySlug string) (*RepositoryDTO, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRepositoryBySlug", ctx, organizationSlug, repositorySlug)
+	ret0, _ := ret[0].(*RepositoryDTO)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRepositoryBySlug indicates an expected call of GetRepositoryBySlug.
+func (mr *MockRepositoryMockRecorder) GetRepositoryBySlug(ctx, organizationSlug, repositorySlug any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepositoryBySlug", reflect.TypeOf((*MockRepository)(nil).GetRepositoryBySlug), ctx, organizationSlug, repositorySlug)
+}
+
 // GetSdkPreferences mocks base method.
 func (m *MockRepository) GetSdkPreferences(ctx context.Context, repositoryId string) ([]SdkPreferencesDTO, error) {
 	m.ctrl.T.Helper()

@@ -215,8 +215,9 @@ func TestService_CreateRepository(t *testing.T) {
 		})
 		require.ErrorContains(t, err, "failed to save repository to database")
 
-		repoPath := filepath.Join(tmpDir, repoName)
-		assert.NoDirExists(t, repoPath)
+		dirs, err := os.ReadDir(tmpDir)
+		require.NoError(t, err)
+		assert.Empty(t, dirs)
 	})
 }
 
@@ -240,10 +241,12 @@ func TestService_GetRepository(t *testing.T) {
 		mockRepo.EXPECT().
 			GetRepositoryById(ctx, repoID).
 			Return(&RepositoryDTO{
-				Id:             repoID,
-				Name:           "test-repo",
-				OrganizationId: orgID,
-				Visibility:     proto.VisibilityPrivate,
+				Id:               repoID,
+				Name:             "test-repo",
+				Slug:             "original-repo",
+				OrganizationSlug: "test-org",
+				OrganizationId:   orgID,
+				Visibility:       proto.VisibilityPrivate,
 			}, nil)
 
 		mockOrgRepo.EXPECT().
@@ -271,6 +274,8 @@ func TestService_GetRepository(t *testing.T) {
 		assert.Equal(t, repoID, repo.GetId())
 		assert.Equal(t, "test-repo", repo.GetName())
 		assert.Equal(t, orgID, repo.GetOrganizationId())
+		assert.Equal(t, "original-repo", repo.GetSlug())
+		assert.Equal(t, "test-org", repo.GetOrganizationSlug())
 		assert.Equal(t, shared.Visibility_VISIBILITY_PRIVATE, repo.GetVisibility())
 		assert.Len(t, repo.GetSdkPreferences(), 1)
 		assert.Equal(t, registryv1.SDK_SDK_GO_CONNECTRPC, repo.GetSdkPreferences()[0].GetSdk())
@@ -616,8 +621,8 @@ func TestService_DeleteRepository(t *testing.T) {
 			Return(2, nil)
 
 		repos := &[]RepositoryDTO{
-			{Id: "repo-1", Name: "first-repo", Visibility: proto.VisibilityPrivate},
-			{Id: "repo-2", Name: "second-repo", Visibility: proto.VisibilityPublic},
+			{Id: "repo-1", Name: "first-repo", Slug: "original-first-repo", OrganizationSlug: "org-one", Visibility: proto.VisibilityPrivate},
+			{Id: "repo-2", Name: "second-repo", Slug: "second-repo", OrganizationSlug: "org-two", Visibility: proto.VisibilityPublic},
 		}
 
 		mockRepo.EXPECT().
@@ -644,9 +649,13 @@ func TestService_DeleteRepository(t *testing.T) {
 		assert.Len(t, resp.GetRepositories(), 2)
 		assert.Equal(t, "repo-1", resp.GetRepositories()[0].GetId())
 		assert.Equal(t, "first-repo", resp.GetRepositories()[0].GetName())
+		assert.Equal(t, "original-first-repo", resp.GetRepositories()[0].GetSlug())
+		assert.Equal(t, "org-one", resp.GetRepositories()[0].GetOrganizationSlug())
 		assert.Len(t, resp.GetRepositories()[0].GetSdkPreferences(), 1)
 		assert.Equal(t, "repo-2", resp.GetRepositories()[1].GetId())
 		assert.Equal(t, "second-repo", resp.GetRepositories()[1].GetName())
+		assert.Equal(t, "second-repo", resp.GetRepositories()[1].GetSlug())
+		assert.Equal(t, "org-two", resp.GetRepositories()[1].GetOrganizationSlug())
 		assert.Len(t, resp.GetRepositories()[1].GetSdkPreferences(), 0)
 	})
 }

@@ -253,8 +253,8 @@ func TestHandler_GetOrganizations(t *testing.T) {
 		testUserID := "test-user-123"
 
 		orgs := &[]OrganizationDTO{
-			{Id: "org-1", Name: "first-org", Visibility: proto.VisibilityPrivate},
-			{Id: "org-2", Name: "second-org", Visibility: proto.VisibilityPublic},
+			{Id: "org-1", Name: "first-org", Slug: "original-first-org", Visibility: proto.VisibilityPrivate},
+			{Id: "org-2", Name: "second-org", Slug: "second-org", Visibility: proto.VisibilityPublic},
 		}
 
 		mockRepository.EXPECT().
@@ -282,8 +282,10 @@ func TestHandler_GetOrganizations(t *testing.T) {
 		assert.Len(t, resp.Msg.GetOrganizations(), 2)
 		assert.Equal(t, "org-1", resp.Msg.GetOrganizations()[0].GetId())
 		assert.Equal(t, "first-org", resp.Msg.GetOrganizations()[0].GetName())
+		assert.Equal(t, "original-first-org", resp.Msg.GetOrganizations()[0].GetSlug())
 		assert.Equal(t, "org-2", resp.Msg.GetOrganizations()[1].GetId())
 		assert.Equal(t, "second-org", resp.Msg.GetOrganizations()[1].GetName())
+		assert.Equal(t, "second-org", resp.Msg.GetOrganizations()[1].GetSlug())
 	})
 
 	t.Run("success with empty organizations", func(t *testing.T) {
@@ -1086,13 +1088,16 @@ func TestHandler_Search(t *testing.T) {
 			{
 				Id:       "org-1",
 				Name:     "test-org",
+				Slug:     "test-org",
 				ItemType: SearchItemTypeOrganization,
 			},
 			{
-				Id:             "repo-1",
-				Name:           "test-repo",
-				ItemType:       SearchItemTypeRepository,
-				OrganizationId: &orgId,
+				Id:               "repo-1",
+				Name:             "test-repo",
+				ItemType:         SearchItemTypeRepository,
+				OrganizationId:   &orgId,
+				Slug:             "test-repo",
+				OrganizationSlug: "test-org",
 			},
 		}
 
@@ -1121,8 +1126,11 @@ func TestHandler_Search(t *testing.T) {
 		assert.Len(t, resp.Msg.GetRepositories(), 1)
 		assert.Equal(t, "org-1", resp.Msg.GetOrganizations()[0].GetId())
 		assert.Equal(t, "test-org", resp.Msg.GetOrganizations()[0].GetName())
+		assert.Equal(t, "test-org", resp.Msg.GetOrganizations()[0].GetSlug())
 		assert.Equal(t, "repo-1", resp.Msg.GetRepositories()[0].GetId())
 		assert.Equal(t, "test-repo", resp.Msg.GetRepositories()[0].GetName())
+		assert.Equal(t, "test-repo", resp.Msg.GetRepositories()[0].GetSlug())
+		assert.Equal(t, "test-org", resp.Msg.GetRepositories()[0].GetOrganizationSlug())
 		assert.Equal(t, int32(1), resp.Msg.GetTotalPage())
 		assert.Equal(t, int32(0), resp.Msg.GetNextPage())
 	})
@@ -1692,6 +1700,7 @@ func TestHandler_GetOrganization(t *testing.T) {
 		orgDTO := &OrganizationDTO{
 			Id:         orgID,
 			Name:       "test-org",
+			Slug:       "original-test-org",
 			Visibility: proto.VisibilityPrivate,
 		}
 
@@ -1719,6 +1728,7 @@ func TestHandler_GetOrganization(t *testing.T) {
 		assert.NotNil(t, resp)
 		assert.Equal(t, orgID, resp.Msg.GetOrganization().GetId())
 		assert.Equal(t, "test-org", resp.Msg.GetOrganization().GetName())
+		assert.Equal(t, "original-test-org", resp.Msg.GetOrganization().GetSlug())
 		assert.Equal(t, shared.Visibility_VISIBILITY_PRIVATE, resp.Msg.GetOrganization().GetVisibility())
 	})
 

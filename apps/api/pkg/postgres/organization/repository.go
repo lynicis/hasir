@@ -15,6 +15,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"hasir/api/internal/organization"
+	"hasir/api/internal/resourceslug"
 	"hasir/api/pkg/config"
 	"hasir/api/pkg/postgres"
 )
@@ -93,8 +94,8 @@ func (r *OrganizationRepository) CreateOrganization(ctx context.Context, org *or
 	}
 	defer connection.Release()
 
-	sql := `INSERT INTO organizations (id, name, visibility, created_by, created_at)
-			VALUES (@Id, @Name, @Visibility, @CreatedBy, @CreatedAt)`
+	sql := `INSERT INTO organizations (id, name, slug, visibility, created_by, created_at)
+			VALUES (@Id, @Name, @Slug, @Visibility, @CreatedBy, @CreatedAt)`
 	sqlArgs := pgx.NamedArgs{
 		"Id":         org.Id,
 		"Name":       org.Name,
@@ -103,21 +104,33 @@ func (r *OrganizationRepository) CreateOrganization(ctx context.Context, org *or
 		"CreatedAt":  time.Now().UTC(),
 	}
 
-	if _, err = connection.Exec(ctx, sql, sqlArgs); err != nil {
-		span.RecordError(err)
+	base := resourceslug.Base(org.Name, "organization", "org-")
+	for ordinal := 1; ; ordinal++ {
+		slug := base
+		if ordinal > 1 {
+			slug = fmt.Sprintf("%s--%d", base, ordinal)
+		}
+		sqlArgs["Slug"] = slug
+		if _, err = connection.Exec(ctx, sql, sqlArgs); err == nil {
+			org.Slug = slug
+			return nil
+		}
 
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) {
+			if pgErr.Code == ErrUniqueViolationCode && pgErr.ConstraintName == "idx_organizations_slug" {
+				continue
+			}
+			span.RecordError(err)
 			if pgErr.Code == ErrUniqueViolationCode {
 				return ErrOrganizationAlreadyExists
 			}
 			return err
 		}
 
+		span.RecordError(err)
 		return connect.NewError(connect.CodeInternal, errors.New("failed to execute insert organization query"))
 	}
-
-	return nil
 }
 
 func (r *OrganizationRepository) GetOrganizations(ctx context.Context, page, pageSize int) (*[]organization.OrganizationDTO, error) {
@@ -302,6 +315,20 @@ func (r *OrganizationRepository) GetOrganizationById(ctx context.Context, id str
 
 	sql := "SELECT * FROM organizations WHERE id = $1 AND deleted_at IS NULL"
 	return querySingleRow[organization.OrganizationDTO](ctx, connection, span, sql, []any{id}, ErrOrganizationNotFound)
+}
+
+func (r *OrganizationRepository) GetOrganizationBySlug(ctx context.Context, slug string) (*organization.OrganizationDTO, error) {
+	ctx, span := r.tracer.Start(ctx, "GetOrganizationBySlug")
+	defer span.End()
+
+	connection, err := r.connectionPool.Acquire(ctx)
+	if err != nil {
+		return nil, ErrFailedAcquireConnection
+	}
+	defer connection.Release()
+
+	const query = "SELECT * FROM organizations WHERE slug = $1 AND deleted_at IS NULL"
+	return querySingleRow[organization.OrganizationDTO](ctx, connection, span, query, []any{slug}, ErrOrganizationNotFound)
 }
 
 func (r *OrganizationRepository) UpdateOrganization(ctx context.Context, org *organization.OrganizationDTO) error {
@@ -879,6 +906,8 @@ func (r *OrganizationRepository) SearchItems(
 		SELECT DISTINCT
 			si.id,
 			si.name,
+			COALESCE(CASE WHEN si.item_type = 'organization' THEN o.slug ELSE r.slug END, '') AS slug,
+			COALESCE(CASE WHEN si.item_type = 'repository' THEN o.slug END, '') AS organization_slug,
 			si.item_type,
 			si.organization_id,
 			si.created_at,
@@ -888,6 +917,9 @@ func (r *OrganizationRepository) SearchItems(
 		LEFT JOIN organization_members om ON
 			(si.item_type = 'organization' AND si.id = om.organization_id) OR
 			(si.item_type = 'repository' AND si.organization_id = om.organization_id)
+		LEFT JOIN organizations o ON o.id = COALESCE(si.organization_id, si.id) AND o.deleted_at IS NULL
+		LEFT JOIN repositories r ON si.item_type = 'repository' AND r.id = si.id
+			AND r.organization_id = si.organization_id AND r.deleted_at IS NULL
 		WHERE om.user_id = $1
 		  AND si.deleted_at IS NULL
 		  AND similarity(si.name, $2) > 0.1

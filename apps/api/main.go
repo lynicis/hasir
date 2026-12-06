@@ -35,10 +35,10 @@ import (
 	"hasir/api/pkg/authentication"
 	"hasir/api/pkg/authorization"
 	"hasir/api/pkg/config"
+	"hasir/api/pkg/csrf"
 	"hasir/api/pkg/email"
 	"hasir/api/pkg/idempotency"
 	_ "hasir/api/pkg/log"
-	"hasir/api/pkg/csrf"
 	"hasir/api/pkg/postgres"
 	postgresIdempotency "hasir/api/pkg/postgres/idempotency"
 	postgresOrganization "hasir/api/pkg/postgres/organization"
@@ -169,7 +169,7 @@ func main() {
 		mux.Handle(path, h)
 	}
 
-	gitHttpHandler := registry.NewGitHttpHandler(registryService, userPgRepository, registry.DefaultReposPath)
+	gitHttpHandler := registry.NewGitHttpHandler(registryService, userPgRepository, repositoryPgRepository, registry.DefaultReposPath)
 	mux.Handle("/git/", gitHttpHandler)
 
 	sdkHttpHandler := registry.NewSdkHttpHandler(cfg.SdkGeneration.OutputPath)
@@ -183,6 +183,7 @@ func main() {
 		sdkPath,
 	)
 	mux.Handle("/docs/", docHttpHandler)
+	registerResourceAddressRoutes(mux, organizationPgRepository, repositoryPgRepository, orgRepoAdapter, cfg.JwtSecret)
 
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
@@ -203,7 +204,7 @@ func main() {
 
 	var sshServer *ssh.Server
 	if cfg.Ssh.Enabled {
-		gitSshHandler := registry.NewGitSshHandler(registryService, registry.DefaultReposPath)
+		gitSshHandler := registry.NewGitSshHandler(registryService, repositoryPgRepository, registry.DefaultReposPath)
 		sdkSshHandler := registry.NewSdkSshHandler(cfg.SdkGeneration.OutputPath)
 		sshServer = registry.StartSshServer(cfg, userPgRepository, gitSshHandler, sdkSshHandler)
 	}

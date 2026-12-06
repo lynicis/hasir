@@ -1,0 +1,11 @@
+[
+  { "name": " Payments & Billing ", "organization": "payments-billing", "repository": "payments-billing" },
+  { "name": "A&B<C>D\"E'F", "organization": "a-b-c-d-e-f", "repository": "a-b-c-d-e-f" },
+  { "name": "A &lt; B", "organization": "a-lt-b", "repository": "a-lt-b" },
+  { "name": "日本語 İ K é", "organization": "organization", "repository": "repository" },
+  { "name": "ABCDEF01-2345-6789-ABCD-EF0123456789", "organization": "org-abcdef01-2345-6789-abcd-ef0123456789", "repository": "repo-abcdef01-2345-6789-abcd-ef0123456789" },
+  { "name": "ABCDEF0123456789ABCDEF0123456789", "organization": "abcdef0123456789abcdef0123456789", "repository": "abcdef0123456789abcdef0123456789" },
+  { "name": "abcdefghijklmnopqrstuvwxyz0123456789abcde-tail", "organization": "abcdefghijklmnopqrstuvwxyz0123456789abcde", "repository": "abcdefghijklmnopqrstuvwxyz0123456789abcde" },
+  { "name": "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz", "organization": "abcdefghijklmnopqrstuvwxyz0123456789abcdef", "repository": "abcdefghijklmnopqrstuvwxyz0123456789abcdef" },
+  { "name": "Payments--2", "organization": "payments-2", "repository": "payments-2" }
+]

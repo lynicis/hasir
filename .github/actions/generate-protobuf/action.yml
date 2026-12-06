@@ -1,0 +1,20 @@
+name: Generate Protobuf
+description: Install the workspace toolchain and generate app protobuf bindings
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version: "1.4"
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      with:
+        go-version-file: go.work
+        cache: true
+        cache-dependency-path: "**/go.sum"
+    - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1
+      with:
+        setup_only: true
+    - shell: bash
+      run: |
+        bun install --frozen-lockfile
+        make proto

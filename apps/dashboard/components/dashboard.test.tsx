@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 
-import { Dashboard } from "./dashboard";
+import { Dashboard } from "./dashboard"
 
-const toastError = vi.fn();
+const toastError = vi.fn()
 
 vi.mock("sonner", () => ({
   toast: {
@@ -11,74 +11,80 @@ vi.mock("sonner", () => ({
     error: toastError,
     info: vi.fn(),
   },
-}));
+}))
 
-const mockUseQuery = vi.fn();
+const mockUseQuery = vi.fn()
 
 vi.mock("@connectrpc/connect-query", () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
-}));
+}))
 
 vi.mock(
   "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery",
   () => ({
     getOrganizations: { name: "getOrganizations" },
   })
-);
+)
 
 vi.mock(
   "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery",
   () => ({
     getRepositories: { name: "getRepositories" },
   })
-);
+)
 
-const mockedUseSession = vi.fn();
+const mockedUseSession = vi.fn()
 
 const mockOrganizations = [
-  { id: "org-1", name: "Acme Corp" },
+  { id: "org-1", name: "Acme Corp", slug: "acme-corp" },
   { id: "org-2", name: "Hasir Labs" },
   { id: "org-3", name: "Proto Systems" },
-];
+]
 
 const mockRepositories = [
-  { id: "repo-1", name: "payment-protos", organizationId: "org-1" },
+  {
+    id: "repo-1",
+    name: "payment-protos",
+    organizationId: "org-1",
+    slug: "payment-protos",
+    organizationSlug: "acme-corp",
+  },
   { id: "repo-2", name: "analytics-protos", organizationId: "org-2" },
   { id: "repo-3", name: "core-registry", organizationId: "org-3" },
   { id: "repo-4", name: "internal-tools", organizationId: "org-2" },
-];
+]
 
 const mockOrganizationsWithPagination = {
   organizations: mockOrganizations,
   totalPage: 1,
-};
+}
 
 const mockOrganizationsMultiPage = {
   organizations: [
-    { id: "org-1", name: "Acme Corp" },
+    { id: "org-1", name: "Acme Corp", slug: "acme-corp" },
     { id: "org-2", name: "Hasir Labs" },
     { id: "org-3", name: "Proto Systems" },
     { id: "org-4", name: "Test Corp" },
     { id: "org-5", name: "Demo Labs" },
   ],
   totalPage: 2,
-};
+}
 
 const mockRepositoriesWithPagination = {
   repositories: mockRepositories,
   totalPage: 1,
-};
+}
 
 describe("Dashboard", () => {
   beforeEach(() => {
-    globalThis.__sessionMock = () => mockedUseSession();
+    globalThis.__sessionMock = () => mockedUseSession()
     mockedUseSession.mockReturnValue({
       session: { user: { id: "user-123" } },
       loading: false,
       refreshSession: vi.fn(),
-    } as never);
-    mockUseQuery.mockReset();
-    toastError.mockReset();
+    } as never)
+    mockUseQuery.mockReset()
+    toastError.mockReset()
 
     mockUseQuery.mockImplementation((schema: { name: string }) => {
       if (schema.name === "getOrganizations") {
@@ -87,7 +93,7 @@ describe("Dashboard", () => {
           isLoading: false,
           error: null,
           refetch: vi.fn(),
-        };
+        }
       }
       if (schema.name === "getRepositories") {
         return {
@@ -95,11 +101,24 @@ describe("Dashboard", () => {
           isLoading: false,
           error: null,
           refetch: vi.fn(),
-        };
+        }
       }
-      return { data: null, isLoading: false, error: null };
-    });
-  });
+      return { data: null, isLoading: false, error: null }
+    })
+  })
+
+  it("links to readable organization and repository addresses", () => {
+    render(<Dashboard />)
+
+    expect(screen.getAllByTitle("Organization Settings")[0]).toHaveAttribute(
+      "href",
+      "/organization/acme-corp"
+    )
+    expect(screen.getByText("payment-protos").closest("a")).toHaveAttribute(
+      "href",
+      "/repositories/acme-corp/payment-protos"
+    )
+  })
 
   it("shows loading skeletons initially", () => {
     mockUseQuery.mockImplementation(() => ({
@@ -107,104 +126,104 @@ describe("Dashboard", () => {
       isLoading: true,
       error: null,
       refetch: vi.fn(),
-    }));
+    }))
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     expect(
       screen.getByRole("button", { name: /all organizations/i })
-    ).toBeInTheDocument();
+    ).toBeInTheDocument()
 
-    const skeletons = document.querySelectorAll('[data-slot="skeleton"]');
-    expect(skeletons.length).toBeGreaterThan(0);
-  });
+    const skeletons = document.querySelectorAll('[data-slot="skeleton"]')
+    expect(skeletons.length).toBeGreaterThan(0)
+  })
 
   it("renders organizations list after loading", async () => {
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Acme Corp" })
-      ).toBeInTheDocument();
-    });
+      ).toBeInTheDocument()
+    })
 
     expect(
       screen.getByRole("button", { name: "Hasir Labs" })
-    ).toBeInTheDocument();
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: "Proto Systems" })
-    ).toBeInTheDocument();
-  });
+    ).toBeInTheDocument()
+  })
 
   it("renders repositories list after loading", async () => {
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
-      expect(screen.getByText("payment-protos")).toBeInTheDocument();
-    });
+      expect(screen.getByText("payment-protos")).toBeInTheDocument()
+    })
 
-    expect(screen.getByText("analytics-protos")).toBeInTheDocument();
-    expect(screen.getByText("core-registry")).toBeInTheDocument();
-    expect(screen.getByText("internal-tools")).toBeInTheDocument();
-  });
+    expect(screen.getByText("analytics-protos")).toBeInTheDocument()
+    expect(screen.getByText("core-registry")).toBeInTheDocument()
+    expect(screen.getByText("internal-tools")).toBeInTheDocument()
+  })
 
   it("shows repository count after loading", async () => {
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
-      expect(screen.getByText("4 repos")).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText("4 repos")).toBeInTheDocument()
+    })
+  })
 
   it("passes correct parameters to useQuery for repositories", () => {
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     const repositoriesCall = mockUseQuery.mock.calls.find(
       (call) => call[0]?.name === "getRepositories"
-    );
+    )
 
-    expect(repositoriesCall).toBeDefined();
+    expect(repositoriesCall).toBeDefined()
     expect(repositoriesCall?.[1]).toEqual({
       pagination: {
         page: 1,
         pageLimit: 5,
       },
-    });
-  });
+    })
+  })
 
   it("passes correct parameters to useQuery for organizations", () => {
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     const organizationsCall = mockUseQuery.mock.calls.find(
       (call) => call[0]?.name === "getOrganizations"
-    );
+    )
 
-    expect(organizationsCall).toBeDefined();
+    expect(organizationsCall).toBeDefined()
     expect(organizationsCall?.[1]).toEqual({
       pagination: {
         page: 1,
         pageLimit: 5,
       },
-    });
-  });
+    })
+  })
 
   it("updates query parameters when an organization is selected", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup()
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Hasir Labs" })
-      ).toBeInTheDocument();
-    });
+      ).toBeInTheDocument()
+    })
 
-    await user.click(screen.getByRole("button", { name: "Hasir Labs" }));
+    await user.click(screen.getByRole("button", { name: "Hasir Labs" }))
 
     const repositoriesCalls = mockUseQuery.mock.calls.filter(
       (call) => call[0]?.name === "getRepositories"
-    );
-    const lastCall = repositoriesCalls[repositoriesCalls.length - 1];
+    )
+    const lastCall = repositoriesCalls[repositoriesCalls.length - 1]
 
     expect(lastCall?.[1]).toEqual({
       pagination: {
@@ -212,28 +231,28 @@ describe("Dashboard", () => {
         pageLimit: 5,
       },
       organizationId: "org-2",
-    });
-  });
+    })
+  })
 
   it("shows organization name when filtering by organization", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup()
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Acme Corp" })
-      ).toBeInTheDocument();
-    });
+      ).toBeInTheDocument()
+    })
 
-    await user.click(screen.getByRole("button", { name: "Acme Corp" }));
+    await user.click(screen.getByRole("button", { name: "Acme Corp" }))
 
     await waitFor(() => {
       expect(
         screen.getByText(/showing repositories in acme corp/i)
-      ).toBeInTheDocument();
-    });
-  });
+      ).toBeInTheDocument()
+    })
+  })
 
   it("shows 'No repositories found' when there are no repositories", async () => {
     mockUseQuery.mockImplementation((schema: { name: string }) => {
@@ -243,7 +262,7 @@ describe("Dashboard", () => {
           isLoading: false,
           error: null,
           refetch: vi.fn(),
-        };
+        }
       }
       if (schema.name === "getRepositories") {
         return {
@@ -251,17 +270,17 @@ describe("Dashboard", () => {
           isLoading: false,
           error: null,
           refetch: vi.fn(),
-        };
+        }
       }
-      return { data: null, isLoading: false, error: null, refetch: vi.fn() };
-    });
+      return { data: null, isLoading: false, error: null, refetch: vi.fn() }
+    })
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
-      expect(screen.getByText(/no repositories found/i)).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText(/no repositories found/i)).toBeInTheDocument()
+    })
+  })
 
   it("shows error toast when fetching repositories fails", async () => {
     mockUseQuery.mockImplementation((schema: { name: string }) => {
@@ -271,7 +290,7 @@ describe("Dashboard", () => {
           isLoading: false,
           error: null,
           refetch: vi.fn(),
-        };
+        }
       }
       if (schema.name === "getRepositories") {
         return {
@@ -279,19 +298,19 @@ describe("Dashboard", () => {
           isLoading: false,
           error: new Error("Network error"),
           refetch: vi.fn(),
-        };
+        }
       }
-      return { data: null, isLoading: false, error: null, refetch: vi.fn() };
-    });
+      return { data: null, isLoading: false, error: null, refetch: vi.fn() }
+    })
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
         "Error occurred while fetching repositories"
-      );
-    });
-  });
+      )
+    })
+  })
 
   it("shows error toast when fetching organizations fails", async () => {
     mockUseQuery.mockImplementation((schema: { name: string }) => {
@@ -301,7 +320,7 @@ describe("Dashboard", () => {
           isLoading: false,
           error: new Error("Network error"),
           refetch: vi.fn(),
-        };
+        }
       }
       if (schema.name === "getRepositories") {
         return {
@@ -309,95 +328,93 @@ describe("Dashboard", () => {
           isLoading: false,
           error: null,
           refetch: vi.fn(),
-        };
+        }
       }
-      return { data: null, isLoading: false, error: null, refetch: vi.fn() };
-    });
+      return { data: null, isLoading: false, error: null, refetch: vi.fn() }
+    })
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
         "Error occurred while fetching organizations"
-      );
-    });
-  });
+      )
+    })
+  })
 
   it("resets to all repositories when 'All organizations' is selected", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup()
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Acme Corp" })
-      ).toBeInTheDocument();
-    });
+      ).toBeInTheDocument()
+    })
 
-    await user.click(screen.getByRole("button", { name: "Acme Corp" }));
+    await user.click(screen.getByRole("button", { name: "Acme Corp" }))
 
     await waitFor(() => {
       expect(
         screen.getByText(/showing repositories in acme corp/i)
-      ).toBeInTheDocument();
-    });
+      ).toBeInTheDocument()
+    })
 
-    await user.click(
-      screen.getByRole("button", { name: /all organizations/i })
-    );
+    await user.click(screen.getByRole("button", { name: /all organizations/i }))
 
     const repositoriesCalls = mockUseQuery.mock.calls.filter(
       (call) => call[0]?.name === "getRepositories"
-    );
-    const lastCall = repositoriesCalls[repositoriesCalls.length - 1];
+    )
+    const lastCall = repositoriesCalls[repositoriesCalls.length - 1]
 
     expect(lastCall?.[1]).toEqual({
       pagination: {
         page: 1,
         pageLimit: 5,
       },
-    });
+    })
 
     expect(
       screen.queryByText(/showing repositories in/i)
-    ).not.toBeInTheDocument();
-  });
+    ).not.toBeInTheDocument()
+  })
 
   it("highlights the selected organization", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup()
 
-    render(<Dashboard />);
+    render(<Dashboard />)
 
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Hasir Labs" })
-      ).toBeInTheDocument();
-    });
+      ).toBeInTheDocument()
+    })
 
-    const hasirLabsButton = screen.getByRole("button", { name: "Hasir Labs" });
+    const hasirLabsButton = screen.getByRole("button", { name: "Hasir Labs" })
 
-    await user.click(hasirLabsButton);
+    await user.click(hasirLabsButton)
 
-    expect(hasirLabsButton.parentElement?.className).toContain("bg-accent");
-  });
+    expect(hasirLabsButton.parentElement?.className).toContain("bg-accent")
+  })
 
   describe("Pagination", () => {
     it("does not show pagination when there is only one page", async () => {
-      render(<Dashboard />);
+      render(<Dashboard />)
 
       await waitFor(() => {
         expect(
           screen.getByRole("button", { name: "Acme Corp" })
-        ).toBeInTheDocument();
-      });
+        ).toBeInTheDocument()
+      })
 
       expect(
         screen.queryByRole("button", { name: "1" })
-      ).not.toBeInTheDocument();
+      ).not.toBeInTheDocument()
       expect(
         screen.queryByRole("button", { name: "2" })
-      ).not.toBeInTheDocument();
-    });
+      ).not.toBeInTheDocument()
+    })
 
     it("shows pagination when there are multiple pages", async () => {
       mockUseQuery.mockImplementation((schema: { name: string }) => {
@@ -407,7 +424,7 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
         if (schema.name === "getRepositories") {
           return {
@@ -415,25 +432,25 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
-        return { data: null, isLoading: false, error: null };
-      });
+        return { data: null, isLoading: false, error: null }
+      })
 
-      render(<Dashboard />);
+      render(<Dashboard />)
 
       await waitFor(() => {
         expect(
           screen.getByRole("button", { name: "Acme Corp" })
-        ).toBeInTheDocument();
-      });
+        ).toBeInTheDocument()
+      })
 
-      expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument();
-    });
+      expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument()
+    })
 
     it("handles organization page changes correctly", async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup()
 
       mockUseQuery.mockImplementation((schema: { name: string }) => {
         if (schema.name === "getOrganizations") {
@@ -442,7 +459,7 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
         if (schema.name === "getRepositories") {
           return {
@@ -450,34 +467,34 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
-        return { data: null, isLoading: false, error: null };
-      });
+        return { data: null, isLoading: false, error: null }
+      })
 
-      render(<Dashboard />);
+      render(<Dashboard />)
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument();
-      });
+        expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument()
+      })
 
-      await user.click(screen.getByRole("button", { name: "2" }));
+      await user.click(screen.getByRole("button", { name: "2" }))
 
       const orgCalls = mockUseQuery.mock.calls.filter(
         (call) => call[0]?.name === "getOrganizations"
-      );
-      const lastOrgCall = orgCalls[orgCalls.length - 1];
+      )
+      const lastOrgCall = orgCalls[orgCalls.length - 1]
 
       expect(lastOrgCall?.[1]).toEqual({
         pagination: {
           page: 2,
           pageLimit: 5,
         },
-      });
-    });
+      })
+    })
 
     it("resets repository page to 1 when organization changes", async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup()
 
       mockUseQuery.mockImplementation((schema: { name: string }) => {
         if (schema.name === "getOrganizations") {
@@ -486,7 +503,7 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
         if (schema.name === "getRepositories") {
           return {
@@ -494,25 +511,25 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
-        return { data: null, isLoading: false, error: null };
-      });
+        return { data: null, isLoading: false, error: null }
+      })
 
-      render(<Dashboard />);
+      render(<Dashboard />)
 
       await waitFor(() => {
         expect(
           screen.getByRole("button", { name: "Acme Corp" })
-        ).toBeInTheDocument();
-      });
+        ).toBeInTheDocument()
+      })
 
-      await user.click(screen.getByRole("button", { name: "Acme Corp" }));
+      await user.click(screen.getByRole("button", { name: "Acme Corp" }))
 
       const repoCalls = mockUseQuery.mock.calls.filter(
         (call) => call[0]?.name === "getRepositories"
-      );
-      const lastRepoCall = repoCalls[repoCalls.length - 1];
+      )
+      const lastRepoCall = repoCalls[repoCalls.length - 1]
 
       expect(lastRepoCall?.[1]).toEqual({
         pagination: {
@@ -520,8 +537,8 @@ describe("Dashboard", () => {
           pageLimit: 5,
         },
         organizationId: "org-1",
-      });
-    });
+      })
+    })
 
     it("disables pagination controls during loading", async () => {
       mockUseQuery.mockImplementation((schema: { name: string }) => {
@@ -531,7 +548,7 @@ describe("Dashboard", () => {
             isLoading: true,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
         if (schema.name === "getRepositories") {
           return {
@@ -539,19 +556,19 @@ describe("Dashboard", () => {
             isLoading: false,
             error: null,
             refetch: vi.fn(),
-          };
+          }
         }
-        return { data: null, isLoading: false, error: null };
-      });
+        return { data: null, isLoading: false, error: null }
+      })
 
-      render(<Dashboard />);
+      render(<Dashboard />)
 
       await waitFor(() => {
-        const pageButton = screen.queryByRole("button", { name: "1" });
+        const pageButton = screen.queryByRole("button", { name: "1" })
         if (pageButton) {
-          expect(pageButton).toBeDisabled();
+          expect(pageButton).toBeDisabled()
         }
-      });
-    });
-  });
-});
+      })
+    })
+  })
+})

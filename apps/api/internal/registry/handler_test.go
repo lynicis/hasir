@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/go-git/go-git/v5"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -515,7 +515,7 @@ func TestNewGitSshHandler(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockService := NewMockService(ctrl)
 
-		h := NewGitSshHandler(mockService, DefaultReposPath)
+		h := NewGitSshHandler(mockService, nil, DefaultReposPath)
 
 		require.NotNil(t, h)
 		assert.Equal(t, mockService, h.service)
@@ -528,7 +528,7 @@ func TestNewGitHttpHandler(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockService := NewMockService(ctrl)
 
-		h := NewGitHttpHandler(mockService, nil, DefaultReposPath)
+		h := NewGitHttpHandler(mockService, nil, nil, DefaultReposPath)
 
 		require.NotNil(t, h)
 		assert.Equal(t, mockService, h.service)
@@ -546,7 +546,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			GetUserByApiKey(gomock.Any(), "valid-key").
 			Return(&user.UserDTO{Id: "user-123"}, nil)
 
-		h := NewGitHttpHandler(mockService, mockUserRepo, DefaultReposPath)
+		h := NewGitHttpHandler(mockService, mockUserRepo, nil, DefaultReposPath)
 
 		req := httptest.NewRequest(http.MethodGet, "/git/", nil)
 		req.SetBasicAuth("user", "valid-key")
@@ -561,7 +561,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockService := NewMockService(ctrl)
 
-		h := NewGitHttpHandler(mockService, nil, DefaultReposPath)
+		h := NewGitHttpHandler(mockService, nil, nil, DefaultReposPath)
 
 		req := httptest.NewRequest(http.MethodGet, "/git/repo-uuid/info/refs?service=git-upload-pack", nil)
 		w := httptest.NewRecorder()
@@ -581,7 +581,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			GetUserByApiKey(gomock.Any(), "invalid-key").
 			Return(nil, connect.NewError(connect.CodeNotFound, errors.New("api key not found")))
 
-		h := NewGitHttpHandler(mockService, mockUserRepo, DefaultReposPath)
+		h := NewGitHttpHandler(mockService, mockUserRepo, nil, DefaultReposPath)
 
 		req := httptest.NewRequest(http.MethodGet, "/git/repo-uuid/info/refs?service=git-upload-pack", nil)
 		req.SetBasicAuth("user", "invalid-key")
@@ -602,12 +602,12 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			Return(&user.UserDTO{Id: "user-123"}, nil)
 
 		mockService.EXPECT().
-			ValidateSshAccess(gomock.Any(), "user-123", "./repos/repo-uuid", SshOperationRead).
+			ValidateSshAccess(gomock.Any(), "user-123", filepath.Join(DefaultReposPath, gitAddressTestID), SshOperationRead).
 			Return(false, nil)
 
-		h := NewGitHttpHandler(mockService, mockUserRepo, DefaultReposPath)
+		h := NewGitHttpHandler(mockService, mockUserRepo, nil, DefaultReposPath)
 
-		req := httptest.NewRequest(http.MethodGet, "/git/repo-uuid/info/refs?service=git-upload-pack", nil)
+		req := httptest.NewRequest(http.MethodGet, "/git/"+gitAddressTestID+"/info/refs?service=git-upload-pack", nil)
 		req.SetBasicAuth("user", "valid-key")
 		w := httptest.NewRecorder()
 
@@ -625,13 +625,9 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			GetUserByApiKey(gomock.Any(), "valid-key").
 			Return(&user.UserDTO{Id: "user-123"}, nil)
 
-		mockService.EXPECT().
-			ValidateSshAccess(gomock.Any(), "user-123", "./repos/repo-uuid", SshOperationRead).
-			Return(true, nil)
+		h := NewGitHttpHandler(mockService, mockUserRepo, nil, DefaultReposPath)
 
-		h := NewGitHttpHandler(mockService, mockUserRepo, DefaultReposPath)
-
-		req := httptest.NewRequest(http.MethodGet, "/git/repo-uuid/unknown", nil)
+		req := httptest.NewRequest(http.MethodGet, "/git/"+gitAddressTestID+"/unknown", nil)
 		req.SetBasicAuth("user", "valid-key")
 		w := httptest.NewRecorder()
 
@@ -655,7 +651,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			_ = os.RemoveAll(tempDir)
 		}()
 
-		repoName := "test-repo"
+		repoName := gitAddressTestID
 		repoPath := filepath.Join(tempDir, repoName)
 		err = os.MkdirAll(repoPath, 0755)
 		require.NoError(t, err)
@@ -672,7 +668,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			ValidateSshAccess(gomock.Any(), "user-123", repoPath, SshOperationRead).
 			Return(true, nil)
 
-		h := NewGitHttpHandler(mockService, mockUserRepo, tempDir)
+		h := NewGitHttpHandler(mockService, mockUserRepo, nil, tempDir)
 
 		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/git/%s/info/refs?service=git-upload-pack", repoName), nil)
 		req.SetBasicAuth("user", "valid-key")
@@ -700,7 +696,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			_ = os.RemoveAll(tempDir)
 		}()
 
-		repoName := "test-repo"
+		repoName := gitAddressTestID
 		repoPath := filepath.Join(tempDir, repoName)
 		err = os.MkdirAll(repoPath, 0755)
 		require.NoError(t, err)
@@ -717,7 +713,7 @@ func TestGitHttpHandler_ServeHTTP(t *testing.T) {
 			ValidateSshAccess(gomock.Any(), "user-123", repoPath, SshOperationRead).
 			Return(true, nil)
 
-		h := NewGitHttpHandler(mockService, mockUserRepo, tempDir)
+		h := NewGitHttpHandler(mockService, mockUserRepo, nil, tempDir)
 
 		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/git/%s.git/info/refs?service=git-upload-pack", repoName), nil)
 		req.SetBasicAuth("user", "valid-key")

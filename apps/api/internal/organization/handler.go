@@ -82,6 +82,7 @@ func (h *handler) GetOrganizations(
 		resp = append(resp, &organizationv1.Organization{
 			Id:   org.Id,
 			Name: org.Name,
+			Slug: &org.Slug,
 		})
 	}
 
@@ -110,6 +111,7 @@ func (h *handler) GetOrganization(
 		Organization: &organizationv1.Organization{
 			Id:         org.Id,
 			Name:       org.Name,
+			Slug:       &org.Slug,
 			Visibility: proto.ReverseVisibilityMap[org.Visibility],
 		},
 	}), nil
@@ -297,11 +299,14 @@ func (h *handler) Search(
 			respOrgs = append(respOrgs, &organizationv1.Organization{
 				Id:   item.Id,
 				Name: item.Name,
+				Slug: &item.Slug,
 			})
 		case SearchItemTypeRepository:
 			respRepos = append(respRepos, &registryv1.Repository{
-				Id:   item.Id,
-				Name: item.Name,
+				Id:               item.Id,
+				Name:             item.Name,
+				Slug:             &item.Slug,
+				OrganizationSlug: &item.OrganizationSlug,
 			})
 		}
 	}

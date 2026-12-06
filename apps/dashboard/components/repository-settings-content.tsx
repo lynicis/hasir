@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 import {
   Card,
@@ -6,50 +6,50 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@hasir/ui/components/card";
-import { getRepository } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery";
-import { RegistryService } from "@hasir/proto/gen/js/registry/v1/registry_pb";
-import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb";
-import { Code, ConnectError } from "@connectrpc/connect";
-import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, Trash2 } from "lucide-react";
-import { useQuery } from "@connectrpc/connect-query";
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@hasir/ui/components/button";
-import { toast } from "sonner";
+} from "@hasir/ui/components/card"
+import { getRepository } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
+import { RegistryService } from "@hasir/proto/gen/js/registry/v1/registry_pb"
+import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb"
+import { Code, ConnectError } from "@connectrpc/connect"
+import { useRouter } from "next/navigation"
+import { AlertTriangle, Trash2 } from "lucide-react"
+import { useQuery } from "@connectrpc/connect-query"
+import { useEffect, useMemo, useState } from "react"
+import { Button } from "@hasir/ui/components/button"
+import { toast } from "sonner"
 
 import {
   reverseVisibilityMapper,
   visibilityMapper,
-} from "@/lib/visibility-mapper";
-import { DeleteRepositoryDialog } from "@/components/delete-repository-dialog";
-import { RepositorySettingsForm } from "@/components/repository-settings-form";
-import { type OrganizationRepository } from "@/components/repository-item";
-import { useRegistryStore } from "@/stores/registry-store";
-import { customRetry } from "@/lib/query-retry";
-import { useClient } from "@/lib/use-client";
+} from "@/lib/visibility-mapper"
+import { DeleteRepositoryDialog } from "@/components/delete-repository-dialog"
+import { RepositorySettingsForm } from "@/components/repository-settings-form"
+import { type OrganizationRepository } from "@/components/repository-item"
+import { useRegistryStore } from "@/stores/registry-store"
+import { customRetry } from "@/lib/query-retry"
+import { useRepositoryId } from "@/lib/resource-address"
+import { useClient } from "@/lib/use-client"
 
 export default function RepositorySettingsContent() {
-  const params = useParams();
-  const router = useRouter();
-  const repositoryId = params.repositoryId as string;
-  const registryApiClient = useClient(RegistryService);
+  const router = useRouter()
+  const repositoryId = useRepositoryId()
+  const registryApiClient = useClient(RegistryService)
   const invalidateRepositories = useRegistryStore(
     (state) => state.invalidateRepositories
-  );
+  )
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [deleteDialog, setDeleteDialog] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [deleteDialog, setDeleteDialog] = useState(false)
 
   const {
     data: repositoryData,
     isLoading,
     error,
     refetch,
-  } = useQuery(getRepository, { id: repositoryId }, { retry: customRetry });
+  } = useQuery(getRepository, { id: repositoryId }, { retry: customRetry })
 
   const repository = useMemo((): OrganizationRepository | undefined => {
-    if (!repositoryData) return undefined;
+    if (!repositoryData) return undefined
 
     return {
       id: repositoryData.id,
@@ -57,96 +57,96 @@ export default function RepositorySettingsContent() {
       visibility:
         reverseVisibilityMapper.get(repositoryData.visibility) || "private",
       managedByBuf: repositoryData.managedByBuf,
-    };
-  }, [repositoryData]);
+    }
+  }, [repositoryData])
 
   useEffect(() => {
     if (error) {
       if (error instanceof ConnectError) {
         if (error.code === Code.NotFound) {
-          toast.error("Repository not found");
-          router.push("/dashboard");
-          return;
+          toast.error("Repository not found")
+          router.push("/dashboard")
+          return
         }
         if (error.code === Code.PermissionDenied) {
-          toast.error("You don't have permission to view this repository");
-          router.push("/dashboard");
-          return;
+          toast.error("You don't have permission to view this repository")
+          router.push("/dashboard")
+          return
         }
       }
-      toast.error("Failed to load repository");
+      toast.error("Failed to load repository")
     }
-  }, [error, router]);
+  }, [error, router])
 
   const handleFormSubmit = async (data: {
-    name: string;
-    visibility: "private" | "public";
-    managedByBuf?: boolean;
-    description?: string;
+    name: string
+    visibility: "private" | "public"
+    managedByBuf?: boolean
+    description?: string
   }) => {
     try {
-      setIsSubmitting(true);
+      setIsSubmitting(true)
       await registryApiClient.updateRepository({
         id: repositoryId,
         name: data.name,
         visibility: visibilityMapper.get(data.visibility) || Visibility.PRIVATE,
         managedByBuf: data.managedByBuf ?? false,
-      });
-      toast.success("Repository settings updated successfully");
-      invalidateRepositories();
-      await refetch();
+      })
+      toast.success("Repository settings updated successfully")
+      invalidateRepositories()
+      await refetch()
     } catch (error) {
       if (error instanceof ConnectError) {
         if (error.code === Code.PermissionDenied) {
-          toast.error("You don't have permission to update this repository");
-          return;
+          toast.error("You don't have permission to update this repository")
+          return
         }
 
         if (error.code === Code.NotFound) {
-          toast.error("Repository not found");
-          return;
+          toast.error("Repository not found")
+          return
         }
 
         if (error.code === Code.InvalidArgument) {
-          toast.error("Invalid repository data. Please check your input");
-          return;
+          toast.error("Invalid repository data. Please check your input")
+          return
         }
       }
 
-      toast.error("Failed to update repository settings. Please try again...");
+      toast.error("Failed to update repository settings. Please try again...")
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
+  }
 
   const handleDeleteConfirm = async () => {
     try {
       await registryApiClient.deleteRepository({
         repositoryId,
-      });
+      })
 
-      toast.success("Repository deleted successfully");
-      invalidateRepositories();
-      router.push("/dashboard");
+      toast.success("Repository deleted successfully")
+      invalidateRepositories()
+      router.push("/dashboard")
     } catch (err) {
       if (err instanceof ConnectError) {
         if (err.code === Code.PermissionDenied) {
-          toast.error("You don't have permission to delete this repository");
+          toast.error("You don't have permission to delete this repository")
         } else if (err.code === Code.NotFound) {
-          toast.error("Repository not found");
+          toast.error("Repository not found")
         } else {
-          toast.error("Failed to delete repository");
+          toast.error("Failed to delete repository")
         }
       } else {
-        toast.error("Failed to delete repository");
+        toast.error("Failed to delete repository")
       }
     } finally {
-      setDeleteDialog(false);
+      setDeleteDialog(false)
     }
-  };
+  }
 
   if (!repository && !isLoading) {
-    return null;
+    return null
   }
 
   return (
@@ -175,7 +175,7 @@ export default function RepositorySettingsContent() {
           <div className="flex max-w-2xl items-center justify-between">
             <div className="space-y-1">
               <h4 className="text-sm font-medium">Delete this repository</h4>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 Once deleted, this repository and all its data cannot be
                 recovered.
               </p>
@@ -199,5 +199,5 @@ export default function RepositorySettingsContent() {
         onConfirm={handleDeleteConfirm}
       />
     </div>
-  );
+  )
 }

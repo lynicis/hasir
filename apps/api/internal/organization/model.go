@@ -10,6 +10,7 @@ import (
 type OrganizationDTO struct {
 	Id         string           `db:"id"`
 	Name       string           `db:"name"`
+	Slug       string           `db:"slug"`
 	Visibility proto.Visibility `db:"visibility"`
 	CreatedBy  string           `db:"created_by"`
 	CreatedAt  time.Time        `db:"created_at"`
@@ -99,11 +100,13 @@ const (
 )
 
 type SearchItemDTO struct {
-	Id             string         `db:"id"`
-	Name           string         `db:"name"`
-	ItemType       SearchItemType `db:"item_type"`
-	OrganizationId *string        `db:"organization_id"`
-	Score          float64        `db:"score"`
-	CreatedAt      time.Time      `db:"created_at"`
-	DeletedAt      *time.Time     `db:"deleted_at"`
+	Id               string         `db:"id"`
+	Name             string         `db:"name"`
+	Slug             string         `db:"slug"`
+	ItemType         SearchItemType `db:"item_type"`
+	OrganizationId   *string        `db:"organization_id"`
+	OrganizationSlug string         `db:"organization_slug"`
+	Score            float64        `db:"score"`
+	CreatedAt        time.Time      `db:"created_at"`
+	DeletedAt        *time.Time     `db:"deleted_at"`
 }

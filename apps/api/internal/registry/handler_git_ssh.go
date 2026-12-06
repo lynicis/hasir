@@ -5,13 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 
+	"connectrpc.com/connect"
 	"github.com/gliderlabs/ssh"
+	"github.com/google/shlex"
 	"go.uber.org/zap"
+
+	"hasir/api/pkg/sdkgenerator"
 )
 
 const banner = `
@@ -26,14 +29,18 @@ Protocol Buffer Schema Registry
 `
 
 type GitSshHandler struct {
-	service   Service
-	reposPath string
+	service      Service
+	repositories Repository
+	reposPath    string
+	runner       sdkgenerator.StreamRunner
 }
 
-func NewGitSshHandler(service Service, reposPath string) *GitSshHandler {
+func NewGitSshHandler(service Service, repositories Repository, reposPath string) *GitSshHandler {
 	return &GitSshHandler{
-		service:   service,
-		reposPath: reposPath,
+		service:      service,
+		repositories: repositories,
+		reposPath:    reposPath,
+		runner:       sdkgenerator.NewDefaultCommandRunner(),
 	}
 }
 
@@ -46,31 +53,34 @@ func (h *GitSshHandler) HandleSession(session ssh.Session, userId string) error 
 		return nil
 	}
 
-	parts := strings.SplitN(cmd, " ", 2)
-	if len(parts) != 2 {
-		return fmt.Errorf("invalid command format: %s", cmd)
+	if strings.ContainsAny(cmd, "#\r\n") {
+		return errors.New("invalid Git command format")
 	}
-
+	parts, err := shlex.Split(cmd)
+	if err != nil || len(parts) != 2 {
+		return errors.New("invalid Git command format")
+	}
 	gitCmd := parts[0]
-	repoPath := strings.Trim(parts[1], "'\"")
-	repoPath = strings.TrimPrefix(repoPath, "/")
-
+	address := strings.TrimPrefix(parts[1], "/")
 	var operation SshOperation
-	var safeGitCmd string
 	switch gitCmd {
-	case "git-upload-pack":
+	case gitUploadPack:
 		operation = SshOperationRead
-		safeGitCmd = "git-upload-pack"
-	case "git-receive-pack":
+	case gitReceivePack:
 		operation = SshOperationWrite
-		safeGitCmd = "git-receive-pack"
 	default:
-		return fmt.Errorf("unsupported git command: %s", gitCmd)
+		return errors.New("unsupported Git command")
 	}
 
-	fullRepoPath := h.reposPath + "/" + strings.TrimSuffix(repoPath, ".git")
-
-	hasAccess, err := h.service.ValidateSshAccess(context.Background(), userId, fullRepoPath, operation)
+	ctx := session.Context()
+	fullRepoPath, err := resolveGitPath(ctx, h.reposPath, address, h.repositories)
+	if err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return errors.New("permission denied")
+		}
+		return fmt.Errorf("failed to resolve repository: %w", err)
+	}
+	hasAccess, err := h.service.ValidateSshAccess(ctx, userId, fullRepoPath, operation)
 	if err != nil {
 		zap.L().Error("Access validation failed", zap.String("userId", userId), zap.Error(err))
 		return fmt.Errorf("access validation failed: %w", err)
@@ -102,25 +112,6 @@ func (h *GitSshHandler) HandleSession(session ssh.Session, userId string) error 
 		return fmt.Errorf("not a git repository: %s", absRepoPath)
 	}
 
-	var execCmd *exec.Cmd
-	switch safeGitCmd {
-	case "git-upload-pack":
-		// absRepoPath is validated above (exists, is a git repo, within reposPath)
-		// #nosec G204 -- command is hardcoded, path is validated and sanitized
-		execCmd = exec.Command("git-upload-pack", absRepoPath)
-	case "git-receive-pack":
-		// absRepoPath is validated above (exists, is a git repo, within reposPath)
-		// #nosec G204 -- command is hardcoded, path is validated and sanitized
-		execCmd = exec.Command("git-receive-pack", absRepoPath)
-	default:
-		return fmt.Errorf("unsupported git command: %s", safeGitCmd)
-	}
-
-	execCmd.Dir = filepath.Dir(absRepoPath)
-	execCmd.Stdin = session
-	execCmd.Stdout = session
-	execCmd.Stderr = session.Stderr()
-
 	zap.L().Debug("Starting git command",
 		zap.String("command", gitCmd),
 		zap.String("repoPath", absRepoPath))
@@ -130,20 +121,13 @@ func (h *GitSshHandler) HandleSession(session ssh.Session, userId string) error 
 		unlock = lockRepoRefUpdate(absRepoPath)
 	}
 
-	if err := execCmd.Start(); err != nil {
-		if unlock != nil {
-			unlock()
-		}
-		zap.L().Error("Failed to start git command", zap.Error(err))
-		return fmt.Errorf("failed to start %s: %w", gitCmd, err)
-	}
-
-	waitErr := execCmd.Wait()
+	err = h.runner.Stream(ctx, gitCmd, []string{absRepoPath}, filepath.Dir(absRepoPath), session, session, session.Stderr())
 	if unlock != nil {
 		unlock()
 	}
-	if waitErr != nil {
-		return waitErr
+	if err != nil {
+		zap.L().Error("Git command failed", zap.Error(err))
+		return err
 	}
 
 	if operation == SshOperationWrite {
@@ -215,11 +199,8 @@ func lockRepoRefUpdate(repoPath string) func() {
 }
 
 func resolveHeadCommit(repoPath string) (string, error) {
-	// #nosec G204 -- repoPath is validated repository path
-	cmd := exec.Command("git", "rev-parse", "--verify", "HEAD")
-	cmd.Dir = repoPath
-
-	output, err := cmd.Output()
+	output, err := sdkgenerator.NewDefaultCommandRunner().Run(context.Background(),
+		"git", []string{"rev-parse", "--verify", "HEAD"}, repoPath)
 	if err != nil {
 		return "", err
 	}
@@ -243,10 +224,9 @@ func getLatestCommitHash(repoPath string) (string, error) {
 
 	// HEAD may point to an unborn branch (e.g. repo created with master, pushed to main).
 	// Resolve and point HEAD to an existing branch (preferring main, then master, then first available).
-	// #nosec G204 -- repoPath is validated repository path
-	branchCmd := exec.Command("git", "for-each-ref", "--format=%(refname)", "refs/heads/")
-	branchCmd.Dir = repoPath
-	branchOut, branchErr := branchCmd.Output()
+	ctx := context.Background()
+	runner := sdkgenerator.NewDefaultCommandRunner()
+	branchOut, branchErr := runner.Run(ctx, "git", []string{"for-each-ref", "--format=%(refname)", "refs/heads/"}, repoPath)
 	if branchErr != nil {
 		return "", fmt.Errorf("failed to list branches: %w", branchErr)
 	}
@@ -271,10 +251,7 @@ func getLatestCommitHash(repoPath string) (string, error) {
 		return hash, nil
 	}
 
-	// #nosec G204 -- repoPath is validated repository path, target is from refs/heads/
-	symCmd := exec.Command("git", "symbolic-ref", "HEAD", target)
-	symCmd.Dir = repoPath
-	if symErr := symCmd.Run(); symErr != nil {
+	if _, symErr := runner.Run(ctx, "git", []string{"symbolic-ref", "HEAD", target}, repoPath); symErr != nil {
 		return "", fmt.Errorf("failed to update HEAD to %s: %w", target, symErr)
 	}
 

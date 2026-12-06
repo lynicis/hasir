@@ -107,7 +107,8 @@ func selectSshHandler(cmd string, gitSshHandler, sdkSshHandler SshSessionHandler
 
 	repoPath := strings.Trim(parts[1], "'\"")
 	repoPath = strings.TrimPrefix(repoPath, "/")
-	if strings.HasPrefix(repoPath, "sdk/") {
+	// A readable repository may have "sdk" as its organization slug.
+	if strings.HasPrefix(repoPath, "sdk/") && strings.Count(repoPath, "/") > 1 {
 		return sdkSshHandler
 	}
 

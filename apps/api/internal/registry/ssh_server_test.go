@@ -142,6 +142,7 @@ func TestSelectSshHandler(t *testing.T) {
 	assert.Same(t, gitHandler, selectSshHandler("", gitHandler, sdkHandler))
 	assert.Same(t, gitHandler, selectSshHandler("whoami", gitHandler, sdkHandler))
 	assert.Same(t, gitHandler, selectSshHandler("git-upload-pack '/repo-123.git'", gitHandler, sdkHandler))
+	assert.Same(t, gitHandler, selectSshHandler("git-upload-pack '/sdk/payments.git'", gitHandler, sdkHandler))
 	assert.Same(t, sdkHandler, selectSshHandler("git-upload-pack '/sdk/org/repo/go-protobuf'", gitHandler, sdkHandler))
 	assert.Same(t, sdkHandler, selectSshHandler("git-upload-pack 'sdk/org/repo/go-protobuf'", gitHandler, sdkHandler))
 }

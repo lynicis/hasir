@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 import {
   Card,
@@ -6,19 +6,19 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@hasir/ui/components/card";
-import { getRecentCommit } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery";
-import { Alert, AlertDescription, AlertTitle } from "@hasir/ui/components/alert";
-import { Skeleton } from "@hasir/ui/components/skeleton";
-import { useQuery } from "@connectrpc/connect-query";
-import { useParams } from "next/navigation";
-import { Book } from "lucide-react";
-import { useContext } from "react";
+} from "@hasir/ui/components/card"
+import { getRecentCommit } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
+import { Alert, AlertDescription, AlertTitle } from "@hasir/ui/components/alert"
+import { Skeleton } from "@hasir/ui/components/skeleton"
+import { useQuery } from "@connectrpc/connect-query"
+import { Book } from "lucide-react"
+import { useContext } from "react"
 
-import { MarkdownRenderer } from "@/components/markdown-renderer";
-import { RepositoryContext } from "@/lib/repository-context";
-import { useDocumentation } from "@/lib/use-documentation";
-import { customRetry } from "@/lib/query-retry";
+import { MarkdownRenderer } from "@/components/markdown-renderer"
+import { RepositoryContext } from "@/lib/repository-context"
+import { useDocumentation } from "@/lib/use-documentation"
+import { customRetry } from "@/lib/query-retry"
+import { useRepositoryId } from "@/lib/resource-address"
 
 function DocumentationSkeleton() {
   return (
@@ -29,38 +29,37 @@ function DocumentationSkeleton() {
       <Skeleton className="h-4 w-10/12" />
       <Skeleton className="h-64 w-full" />
     </div>
-  );
+  )
 }
 
 function EmptyDocumentation() {
   return (
-    <div className="text-muted-foreground space-y-2 text-sm">
+    <div className="space-y-2 text-sm text-muted-foreground">
       <p>No documentation is available for this repository yet.</p>
       <p>
         Once documentation is added to the registry, it will be displayed here.
       </p>
     </div>
-  );
+  )
 }
 
 export default function RepositoryDocumentationContent() {
-  const context = useContext(RepositoryContext);
-  const params = useParams();
-  const repositoryId = params.repositoryId as string;
+  const context = useContext(RepositoryContext)
+  const repositoryId = useRepositoryId()
 
   if (!context) {
     throw new Error(
       "RepositoryDocumentationContent must be used within RepositoryContext"
-    );
+    )
   }
 
-  const { repository, isLoading: isRepositoryLoading } = context;
+  const { repository, isLoading: isRepositoryLoading } = context
 
   const { data: recentCommit, isLoading: isCommitLoading } = useQuery(
     getRecentCommit,
     { repositoryId },
     { retry: customRetry }
-  );
+  )
 
   const {
     content,
@@ -71,9 +70,9 @@ export default function RepositoryDocumentationContent() {
     repositoryId: repository?.id,
     commitHash: recentCommit?.id ?? "latest",
     enabled: !isRepositoryLoading && !isCommitLoading && !!repository,
-  });
+  })
 
-  const isLoading = isRepositoryLoading || isCommitLoading || isDocLoading;
+  const isLoading = isRepositoryLoading || isCommitLoading || isDocLoading
 
   return (
     <div className="space-y-6">
@@ -103,5 +102,5 @@ export default function RepositoryDocumentationContent() {
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }

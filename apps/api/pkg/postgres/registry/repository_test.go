@@ -78,6 +78,7 @@ func createRepositoriesTable(t *testing.T, connString string) {
 	sql := `CREATE TABLE repositories (
 		id VARCHAR PRIMARY KEY,
 		name VARCHAR NOT NULL,
+		slug TEXT NOT NULL,
 		created_by VARCHAR NOT NULL,
 		organization_id VARCHAR,
 		path VARCHAR NOT NULL,
@@ -86,7 +87,9 @@ func createRepositoriesTable(t *testing.T, connString string) {
 		created_at TIMESTAMP NOT NULL,
 		updated_at TIMESTAMP NOT NULL,
 		deleted_at TIMESTAMP
-	)`
+	);
+	CREATE UNIQUE INDEX idx_repositories_organization_slug ON repositories (organization_id, slug);
+	CREATE TABLE organizations (id VARCHAR PRIMARY KEY, slug TEXT NOT NULL UNIQUE, deleted_at TIMESTAMPTZ)`
 
 	_, err = conn.Exec(t.Context(), sql)
 	require.NoError(t, err)
@@ -175,6 +178,56 @@ func setupTestGitRepository(t *testing.T, files map[string]string) string {
 }
 
 func TestPgRepository_CreateRepository(t *testing.T) {
+	t.Run("same-name repositories allocate within each tenant", func(t *testing.T) {
+		container := setupPgContainer(t)
+		defer func() { require.NoError(t, container.Terminate(t.Context())) }()
+		connString, err := container.ConnectionString(t.Context())
+		require.NoError(t, err)
+		createRepositoriesTable(t, connString)
+		repo, pool := setupTestRepository(t, connString)
+		defer pool.Close()
+
+		const storedName = "Payments &amp;lt; Billing"
+		first := createTestRepository(t, storedName)
+		second := createTestRepository(t, storedName)
+		other := createTestRepository(t, storedName)
+		first.OrganizationId = uuid.NewString()
+		second.OrganizationId = first.OrganizationId
+		other.OrganizationId = uuid.NewString()
+		storage := t.TempDir()
+		for _, item := range []*registry.RepositoryDTO{first, second, other} {
+			item.Path = filepath.Join(storage, item.Id)
+		}
+		start := make(chan struct{})
+		errs := make(chan error, 2)
+		for _, item := range []*registry.RepositoryDTO{first, second} {
+			go func() {
+				<-start
+				errs <- repo.CreateRepository(t.Context(), item)
+			}()
+		}
+		close(start)
+		firstErr, secondErr := <-errs, <-errs
+		require.NoError(t, firstErr)
+		require.NoError(t, secondErr)
+		require.NoError(t, repo.CreateRepository(t.Context(), other))
+
+		readSlug := func(item *registry.RepositoryDTO) string {
+			t.Helper()
+			var slug, path, parent string
+			require.NoError(t, pool.QueryRow(t.Context(),
+				"SELECT slug, path, organization_id FROM repositories WHERE id = $1",
+				item.Id).Scan(&slug, &path, &parent))
+			assert.Equal(t, filepath.Join(storage, item.Id), path)
+			assert.Equal(t, item.OrganizationId, parent)
+			return slug
+		}
+		assert.ElementsMatch(t, []string{"payments-lt-billing", "payments-lt-billing--2"}, []string{
+			readSlug(first), readSlug(second),
+		})
+		assert.Equal(t, "payments-lt-billing", readSlug(other))
+	})
+
 	t.Run("success", func(t *testing.T) {
 		container := setupPgContainer(t)
 		defer func() {
@@ -1481,6 +1534,55 @@ func TestPgRepository_GetRepositoriesByUserAndOrganizationCount(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 2, count)
 	})
+}
+
+func TestPgRepository_GetRepositoryBySlug(t *testing.T) {
+	container := setupPgContainer(t)
+	defer func() { require.NoError(t, container.Terminate(t.Context())) }()
+	connString, err := container.ConnectionString(t.Context())
+	require.NoError(t, err)
+	createRepositoriesTable(t, connString)
+	repo, pool := setupTestRepository(t, connString)
+	defer pool.Close()
+
+	parentID, wrongID := uuid.NewString(), uuid.NewString()
+	_, err = pool.Exec(t.Context(), `INSERT INTO organizations (id, slug) VALUES ($1, 'acme'), ($2, 'other')`, parentID, wrongID)
+	require.NoError(t, err)
+	payments := createTestRepository(t, "Payments")
+	reports := createTestRepository(t, "Reports")
+	payments.OrganizationId, reports.OrganizationId = parentID, parentID
+	require.NoError(t, repo.CreateRepository(t.Context(), payments))
+	require.NoError(t, repo.CreateRepository(t.Context(), reports))
+
+	found, err := repo.GetRepositoryBySlug(t.Context(), "acme", "payments")
+	require.NoError(t, err)
+	assert.Equal(t, payments.Id, found.Id)
+	assert.Equal(t, parentID, found.OrganizationId)
+	assert.Equal(t, payments.Path, found.Path)
+	assert.Equal(t, "payments", found.Slug)
+	assert.Equal(t, "acme", found.OrganizationSlug)
+	fromUUID, err := repo.GetRepositoryById(t.Context(), payments.Id)
+	require.NoError(t, err)
+	assert.Equal(t, found, fromUUID)
+	byOrganization, err := repo.GetRepositoriesByOrganizationId(t.Context(), parentID)
+	require.NoError(t, err)
+	require.Len(t, *byOrganization, 2)
+	for _, item := range *byOrganization {
+		assert.Equal(t, "acme", item.OrganizationSlug)
+	}
+
+	assertMissing := func(parent, slug string) {
+		t.Helper()
+		found, err := repo.GetRepositoryBySlug(t.Context(), parent, slug)
+		require.ErrorIs(t, err, ErrRepositoryNotFound)
+		require.Nil(t, found)
+	}
+	assertMissing("other", "payments")
+	require.NoError(t, repo.DeleteRepository(t.Context(), payments.Id))
+	assertMissing("acme", "payments")
+	_, err = pool.Exec(t.Context(), `UPDATE organizations SET deleted_at = now() WHERE id = $1`, parentID)
+	require.NoError(t, err)
+	assertMissing("acme", "reports")
 }
 
 func TestPgRepository_GetRepositoryById(t *testing.T) {

@@ -4,9 +4,14 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 )
+
+type StreamRunner interface {
+	Stream(ctx context.Context, name string, args []string, workDir string, stdin io.Reader, stdout, stderr io.Writer) error
+}
 
 type DefaultCommandRunner struct{}
 
@@ -36,6 +41,14 @@ func (r *DefaultCommandRunner) RunCombined(ctx context.Context, name string, arg
 	cmd.Dir = workDir
 
 	return cmd.CombinedOutput()
+}
+
+func (r *DefaultCommandRunner) Stream(ctx context.Context, name string, args []string, workDir string, stdin io.Reader, stdout, stderr io.Writer) error {
+	// #nosec G204 -- command name and args are validated by the caller
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = workDir
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+	return cmd.Run()
 }
 
 func (r *DefaultCommandRunner) Pipe(
@@ -95,4 +108,3 @@ func (r *DefaultCommandRunner) Pipe(
 
 	return nil
 }
-

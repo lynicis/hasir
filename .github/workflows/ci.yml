@@ -64,6 +64,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Generate Protobuf
+        run: make proto
+
       - name: Lint (Affected)
         run: bun run affected:lint
 
@@ -115,6 +118,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Generate Protobuf
+        run: make proto
+
       - name: Test (Affected)
         run: bun run affected:test
 
@@ -162,6 +168,9 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Generate Protobuf
+        run: make proto
 
       - name: Build (Affected)
         run: bun run affected:build

@@ -1,53 +1,63 @@
-"use client";
+"use client"
 
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@hasir/ui/components/dropdown-menu";
-import { Check, Copy, HelpCircle } from "lucide-react";
-import { Button } from "@hasir/ui/components/button";
-import { Input } from "@hasir/ui/components/input";
-import { useState } from "react";
-import { toast } from "sonner";
-import Link from "next/link";
+} from "@hasir/ui/components/dropdown-menu"
+import { Check, Copy, HelpCircle } from "lucide-react"
+import { Button } from "@hasir/ui/components/button"
+import { Input } from "@hasir/ui/components/input"
+import { useState } from "react"
+import { toast } from "sonner"
+import Link from "next/link"
 
 interface CloneUrlsProps {
-  repositoryId: string;
+  repositoryId: string
+  organizationSlug?: string
+  slug?: string
 }
 
-export function CloneUrls({ repositoryId }: CloneUrlsProps) {
-  const [protocol, setProtocol] = useState<"HTTPS" | "SSH">("HTTPS");
-  const [copied, setCopied] = useState(false);
+export function CloneUrls({
+  repositoryId,
+  organizationSlug,
+  slug,
+}: CloneUrlsProps) {
+  const [protocol, setProtocol] = useState<"HTTPS" | "SSH">("HTTPS")
+  const [copied, setCopied] = useState(false)
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
 
-  const urlObj = new URL(apiUrl);
-  const host = urlObj.hostname;
-  const port = urlObj.port ? `:${urlObj.port}` : "";
+  const urlObj = new URL(apiUrl)
+  const host = urlObj.hostname
+  const port = urlObj.port ? `:${urlObj.port}` : ""
 
+  const repositoryAddress =
+    organizationSlug && slug ? `${organizationSlug}/${slug}` : repositoryId
   const url =
     protocol === "HTTPS"
-      ? `${apiUrl}/git/${repositoryId}.git`
-      : `ssh://git@${host}${port}/${repositoryId}.git`;
+      ? `${apiUrl}/git/${repositoryAddress}.git`
+      : `ssh://git@${host}${port}/${repositoryAddress}.git`
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      toast.success("Copied to clipboard");
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      toast.success("Copied to clipboard")
+      setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast.error("Failed to copy URL");
+      toast.error("Failed to copy URL")
     }
-  };
+  }
 
   return (
     <div className="flex w-full max-w-lg flex-col gap-1">
       <div className="flex items-center gap-2">
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" className="w-[80px]" />}>
+          <DropdownMenuTrigger
+            render={<Button variant="outline" className="w-[80px]" />}
+          >
             {protocol}
           </DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -70,11 +80,15 @@ export function CloneUrls({ repositoryId }: CloneUrlsProps) {
           <Button
             size="icon"
             variant="ghost"
-            className="absolute right-0 top-0 h-full w-10 text-muted-foreground hover:text-foreground"
+            className="absolute top-0 right-0 h-full w-10 text-muted-foreground hover:text-foreground"
             onClick={handleCopy}
             aria-label="Copy to clipboard"
           >
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copied ? (
+              <Check className="size-4" />
+            ) : (
+              <Copy className="size-4" />
+            )}
           </Button>
         </div>
       </div>
@@ -88,5 +102,5 @@ export function CloneUrls({ repositoryId }: CloneUrlsProps) {
         </Link>
       )}
     </div>
-  );
+  )
 }

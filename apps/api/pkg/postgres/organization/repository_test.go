@@ -79,11 +79,13 @@ func createOrganizationsTable(t *testing.T, connString string) {
 	sql := `CREATE TABLE organizations (
 		id VARCHAR PRIMARY KEY,
 		name VARCHAR NOT NULL UNIQUE,
+		slug TEXT NOT NULL,
 		visibility visibility NOT NULL DEFAULT 'private',
 		created_by VARCHAR NOT NULL,
 		created_at TIMESTAMP NOT NULL,
 		deleted_at TIMESTAMP
-	)`
+	);
+	CREATE UNIQUE INDEX idx_organizations_slug ON organizations (slug)`
 
 	_, err = conn.Exec(t.Context(), sql)
 	require.NoError(t, err)
@@ -130,6 +132,45 @@ func createTestOrganization(t *testing.T, name string, visibility proto.Visibili
 }
 
 func TestPgRepository_CreateOrganization(t *testing.T) {
+	t.Run("concurrent collisions preserve a tombstoned slug", func(t *testing.T) {
+		container := setupPgContainer(t)
+		defer func() { require.NoError(t, container.Terminate(t.Context())) }()
+		connString, err := container.ConnectionString(t.Context())
+		require.NoError(t, err)
+		createOrganizationsTable(t, connString)
+		repo, pool := setupTestRepository(t, connString)
+		defer pool.Close()
+
+		deleted := createTestOrganization(t, "Payments Billing", proto.VisibilityPrivate)
+		require.NoError(t, repo.CreateOrganization(t.Context(), deleted))
+		require.NoError(t, repo.DeleteOrganization(t.Context(), deleted.Id))
+		first := createTestOrganization(t, "PAYMENTS BILLING", proto.VisibilityPrivate)
+		second := createTestOrganization(t, "Payments & Billing", proto.VisibilityPrivate)
+		start := make(chan struct{})
+		errs := make(chan error, 2)
+		for _, org := range []*organization.OrganizationDTO{first, second} {
+			go func() {
+				<-start
+				errs <- repo.CreateOrganization(t.Context(), org)
+			}()
+		}
+		close(start)
+		firstErr, secondErr := <-errs, <-errs
+		require.NoError(t, firstErr)
+		require.NoError(t, secondErr)
+
+		readSlug := func(id string) string {
+			t.Helper()
+			var slug string
+			require.NoError(t, pool.QueryRow(t.Context(), "SELECT slug FROM organizations WHERE id = $1", id).Scan(&slug))
+			return slug
+		}
+		assert.Equal(t, "payments-billing", readSlug(deleted.Id))
+		assert.ElementsMatch(t, []string{"payments-billing--2", "payments-billing--3"}, []string{
+			readSlug(first.Id), readSlug(second.Id),
+		})
+	})
+
 	t.Run("success with private visibility", func(t *testing.T) {
 		container := setupPgContainer(t)
 		defer func() {
@@ -268,6 +309,29 @@ func TestPgRepository_CreateOrganization(t *testing.T) {
 		assert.Equal(t, testOrg.CreatedBy, dbCreatedBy)
 		assert.WithinDuration(t, time.Now().UTC(), dbCreatedAt, 5*time.Second)
 	})
+}
+
+func TestPgRepository_GetOrganizationBySlug(t *testing.T) {
+	container := setupPgContainer(t)
+	defer func() { require.NoError(t, container.Terminate(t.Context())) }()
+	connString, err := container.ConnectionString(t.Context())
+	require.NoError(t, err)
+	createOrganizationsTable(t, connString)
+	repo, pool := setupTestRepository(t, connString)
+	defer pool.Close()
+
+	org := createTestOrganization(t, "Acme", proto.VisibilityPrivate)
+	require.NoError(t, repo.CreateOrganization(t.Context(), org))
+	found, err := repo.GetOrganizationBySlug(t.Context(), "acme")
+	require.NoError(t, err)
+	require.Equal(t, org.Id, found.Id)
+
+	require.NoError(t, repo.DeleteOrganization(t.Context(), org.Id))
+	for _, slug := range []string{"acme", "missing"} {
+		found, err := repo.GetOrganizationBySlug(t.Context(), slug)
+		require.ErrorIs(t, err, ErrOrganizationNotFound)
+		require.Nil(t, found)
+	}
 }
 
 func TestPgRepository_GetOrganizationByName(t *testing.T) {
@@ -2281,6 +2345,7 @@ func createRepositoriesTable(t *testing.T, connString string) {
 	sql := `CREATE TABLE repositories (
 		id VARCHAR PRIMARY KEY,
 		name VARCHAR NOT NULL,
+		slug TEXT NOT NULL,
 		visibility visibility NOT NULL DEFAULT 'private',
 		organization_id VARCHAR NOT NULL,
 		created_by VARCHAR NOT NULL,
@@ -2393,8 +2458,8 @@ func insertTestRepository(t *testing.T, connString string, repo *struct {
 	}()
 
 	_, err = conn.Exec(t.Context(),
-		"INSERT INTO repositories (id, name, visibility, organization_id, created_by, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
-		repo.Id, repo.Name, repo.Visibility, repo.OrganizationId, repo.CreatedBy, repo.CreatedAt)
+		"INSERT INTO repositories (id, name, slug, visibility, organization_id, created_by, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+		repo.Id, repo.Name, repo.Name, repo.Visibility, repo.OrganizationId, repo.CreatedBy, repo.CreatedAt)
 	require.NoError(t, err)
 }
 
@@ -2450,33 +2515,37 @@ func TestPgRepository_SearchItems(t *testing.T) {
 
 		repository := createTestRepository(t, "test-repo", org.Id, user.Id, proto.VisibilityPrivate)
 		insertTestRepository(t, connString, repository)
+		other := createTestOrganization(t, "test-other-org", proto.VisibilityPrivate)
+		require.NoError(t, repo.CreateOrganization(t.Context(), other))
+		insertTestMember(t, connString, createTestMember(t, other.Id, user.Id, organization.MemberRoleReader))
+		otherRepo := createTestRepository(t, "test-repo", other.Id, user.Id, proto.VisibilityPrivate)
+		insertTestRepository(t, connString, otherRepo)
 
 		refreshSearchItemsView(t, connString)
 
 		items, totalCount, err := repo.SearchItems(t.Context(), user.Id, "test", 1, 10)
 		require.NoError(t, err)
 		require.NotNil(t, items)
-		require.Equal(t, 2, totalCount)
-		require.Len(t, *items, 2)
+		require.Equal(t, 4, totalCount)
+		require.Len(t, *items, 4)
 
-		foundOrg := false
-		foundRepo := false
-		for _, item := range *items {
-			if item.ItemType == organization.SearchItemTypeOrganization {
-				foundOrg = true
-				assert.Equal(t, org.Id, item.Id)
-				assert.Equal(t, org.Name, item.Name)
-			}
-			if item.ItemType == organization.SearchItemTypeRepository {
-				foundRepo = true
-				assert.Equal(t, repository.Id, item.Id)
-				assert.Equal(t, repository.Name, item.Name)
-				assert.NotNil(t, item.OrganizationId)
-				assert.Equal(t, org.Id, *item.OrganizationId)
-			}
+		type result struct {
+			itemType                     organization.SearchItemType
+			name, slug, organizationSlug string
+			organizationID               *string
 		}
-		assert.True(t, foundOrg)
-		assert.True(t, foundRepo)
+		expected := map[string]result{
+			org.Id:        {organization.SearchItemTypeOrganization, "test-org", "test-org", "", nil},
+			other.Id:      {organization.SearchItemTypeOrganization, "test-other-org", "test-other-org", "", nil},
+			repository.Id: {organization.SearchItemTypeRepository, "test-repo", "test-repo", "test-org", &org.Id},
+			otherRepo.Id:  {organization.SearchItemTypeRepository, "test-repo", "test-repo", "test-other-org", &other.Id},
+		}
+		for _, item := range *items {
+			want, ok := expected[item.Id]
+			require.True(t, ok, "unexpected or repeated search ID %q", item.Id)
+			assert.Equal(t, want, result{item.ItemType, item.Name, item.Slug, item.OrganizationSlug, item.OrganizationId})
+			delete(expected, item.Id)
+		}
 	})
 
 	t.Run("success with only organization results", func(t *testing.T) {
@@ -2891,6 +2960,9 @@ func TestPgRepository_UpdateOrganization(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "updated-name", updated.Name)
 		assert.Equal(t, proto.VisibilityPublic, updated.Visibility)
+		var slug string
+		require.NoError(t, pool.QueryRow(t.Context(), "SELECT slug FROM organizations WHERE id = $1", org.Id).Scan(&slug))
+		assert.Equal(t, "original-name", slug)
 	})
 
 	t.Run("not found", func(t *testing.T) {

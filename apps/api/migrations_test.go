@@ -2,13 +2,18 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"html"
+	"os"
 	"testing"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -42,7 +47,7 @@ func TestMigrations(t *testing.T) {
 		version, dirty, err := m.Version()
 		assert.NoError(t, err)
 		assert.False(t, dirty)
-		assert.Equal(t, uint(20), version, "Expected migration version to be 20")
+		assert.Equal(t, uint(21), version, "Expected migration version to be 21")
 	})
 
 	t.Run("idempotent - running migrations twice should not fail", func(t *testing.T) {
@@ -1278,8 +1283,8 @@ func TestMigrations(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(),
-			`INSERT INTO organizations (id, name, visibility, created_by, created_at)
-			VALUES ('test-org-id', 'test-org', 'private', 'user-id', NOW())`)
+			`INSERT INTO organizations (id, name, slug, visibility, created_by, created_at)
+			VALUES ('test-org-id', 'test-org', 'test-org', 'private', 'user-id', NOW())`)
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(), "REFRESH MATERIALIZED VIEW search_items")
@@ -1326,13 +1331,13 @@ func TestMigrations(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(),
-			`INSERT INTO organizations (id, name, visibility, created_by, created_at)
-			VALUES ('test-org-id', 'test-org', 'private', 'user-id', NOW())`)
+			`INSERT INTO organizations (id, name, slug, visibility, created_by, created_at)
+			VALUES ('test-org-id', 'test-org', 'test-org', 'private', 'user-id', NOW())`)
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(),
-			`INSERT INTO repositories (id, name, visibility, organization_id, created_by, path, created_at)
-			VALUES ('test-repo-id', 'test-repo', 'private', 'test-org-id', 'user-id', '/repos/test-repo', NOW())`)
+			`INSERT INTO repositories (id, name, slug, visibility, organization_id, created_by, path, created_at)
+			VALUES ('test-repo-id', 'test-repo', 'test-repo', 'private', 'test-org-id', 'user-id', '/repos/test-repo', NOW())`)
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(), "REFRESH MATERIALIZED VIEW search_items")
@@ -1380,10 +1385,10 @@ func TestMigrations(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(),
-			`INSERT INTO organizations (id, name, visibility, created_by, created_at)
-			VALUES ('org-1', 'testing-org', 'private', 'user-id', NOW()),
-			       ('org-2', 'test', 'private', 'user-id', NOW()),
-			       ('org-3', 'production', 'private', 'user-id', NOW())`)
+			`INSERT INTO organizations (id, name, slug, visibility, created_by, created_at)
+			VALUES ('org-1', 'testing-org', 'testing-org', 'private', 'user-id', NOW()),
+			       ('org-2', 'test', 'test', 'private', 'user-id', NOW()),
+			       ('org-3', 'production', 'production', 'private', 'user-id', NOW())`)
 		require.NoError(t, err)
 
 		_, err = conn.Exec(context.Background(), "REFRESH MATERIALIZED VIEW search_items")
@@ -1442,7 +1447,7 @@ func TestMigrations(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, exists, "search_items view should exist before rollback")
 
-		err = m.Steps(-7)
+		err = m.Steps(-8)
 		require.NoError(t, err)
 
 		err = conn.QueryRow(context.Background(),
@@ -1463,6 +1468,128 @@ func TestMigrations(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, exists, "pg_trgm extension should not exist after rollback")
 	})
+
+	t.Run("backfill and roll back resource slugs", testResourceSlugMigration)
+}
+
+func testResourceSlugMigration(t *testing.T) {
+	ctx := context.Background()
+	container := setupPostgresContainer(t)
+	t.Cleanup(func() { require.NoError(t, container.Terminate(ctx)) })
+	connString, err := container.ConnectionString(ctx)
+	require.NoError(t, err)
+	m := setupMigration(t, connString)
+	t.Cleanup(func() { _, _ = m.Close() })
+	require.NoError(t, m.Migrate(20))
+
+	conn, err := pgx.Connect(ctx, connString)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close(ctx) })
+	exec := func(query string, args ...any) {
+		t.Helper()
+		_, err := conn.Exec(ctx, query, args...)
+		require.NoError(t, err)
+	}
+	exec(`INSERT INTO users (id, username, email, password)
+		VALUES ('user-id', 'testuser', 'test@example.com', 'unused')`)
+	const (
+		firstOrg  = "10000000-0000-0000-0000-000000000001"
+		secondOrg = "10000000-0000-0000-0000-000000000002"
+		thirdOrg  = "10000000-0000-0000-0000-000000000003"
+		firstRepo = "20000000-0000-0000-0000-000000000001"
+		tiedRepo  = "20000000-0000-0000-0000-000000000002"
+		laterRepo = "20000000-0000-0000-0000-000000000003"
+		otherRepo = "20000000-0000-0000-0000-000000000004"
+	)
+	exec(`INSERT INTO organizations (id, name, created_by, created_at, deleted_at)
+		VALUES ($1, 'Acme', 'user-id', '2025-01-01', '2025-01-02'),
+		       ($2, 'ACME', 'user-id', '2025-01-01', NULL),
+		       ($3, 'Acme!', 'user-id', '2024-01-01', NULL)`, firstOrg, secondOrg, thirdOrg)
+	exec(`INSERT INTO repositories (id, name, organization_id, path, created_by, created_at, deleted_at)
+		VALUES ($1, 'Payments', $5, '/repos/' || $1::varchar, 'user-id', '2025-01-01', '2025-01-02'),
+		       ($2, 'PAYMENTS', $5, '/repos/' || $2::varchar, 'user-id', '2025-01-01', NULL),
+		       ($3, 'Payments!', $5, '/repos/' || $3::varchar, 'user-id', '2025-01-03', NULL),
+		       ($4, 'Payments', $6, '/repos/' || $4::varchar, 'user-id', '2025-01-03', NULL)`,
+		firstRepo, tiedRepo, laterRepo, otherRepo, secondOrg, thirdOrg)
+
+	data, err := os.ReadFile("testdata/resource-slugs.json")
+	require.NoError(t, err)
+	var fixtures []struct{ Name, Organization, Repository string }
+	require.NoError(t, json.Unmarshal(data, &fixtures))
+	require.NotEmpty(t, fixtures)
+	for i, fixture := range fixtures {
+		id := fmt.Sprintf("30000000-0000-0000-0000-%012d", i)
+		exec(`INSERT INTO organizations (id, name, created_by) VALUES ($1, $2, 'user-id')`,
+			id, fixture.Name)
+		exec(`INSERT INTO repositories (id, name, organization_id, path, created_by)
+			VALUES ($1, $2, $1, '/repos/' || $1::varchar, 'user-id')`, id, html.EscapeString(fixture.Name))
+	}
+
+	assertBackfill := func() {
+		t.Helper()
+		version, dirty, err := m.Version()
+		require.NoError(t, err)
+		require.False(t, dirty)
+		require.Equal(t, uint(21), version)
+
+		assertOrg := func(id, want string, wantDeleted bool) {
+			t.Helper()
+			var slug string
+			var deleted bool
+			require.NoError(t, conn.QueryRow(ctx,
+				`SELECT slug, deleted_at IS NOT NULL FROM organizations WHERE id = $1`, id).Scan(&slug, &deleted))
+			assert.Equal(t, want, slug, id)
+			assert.Equal(t, wantDeleted, deleted, id)
+		}
+		assertRepo := func(id, wantOrg, wantSlug string, wantDeleted bool) {
+			t.Helper()
+			var orgID, path, slug string
+			var deleted bool
+			require.NoError(t, conn.QueryRow(ctx,
+				`SELECT organization_id, path, slug, deleted_at IS NOT NULL FROM repositories WHERE id = $1`,
+				id).Scan(&orgID, &path, &slug, &deleted))
+			assert.Equal(t, wantOrg, orgID, id)
+			assert.Equal(t, "/repos/"+id, path, id)
+			assert.Equal(t, wantSlug, slug, id)
+			assert.Equal(t, wantDeleted, deleted, id)
+		}
+		assertOrg(firstOrg, "acme--2", true)
+		assertOrg(secondOrg, "acme--3", false)
+		assertOrg(thirdOrg, "acme", false)
+		assertRepo(firstRepo, secondOrg, "payments", true)
+		assertRepo(tiedRepo, secondOrg, "payments--2", false)
+		assertRepo(laterRepo, secondOrg, "payments--3", false)
+		assertRepo(otherRepo, thirdOrg, "payments", false)
+		for i, fixture := range fixtures {
+			id := fmt.Sprintf("30000000-0000-0000-0000-%012d", i)
+			assertOrg(id, fixture.Organization, false)
+			assertRepo(id, id, fixture.Repository, false)
+		}
+	}
+
+	require.NoError(t, m.Steps(1))
+	assertBackfill()
+	for _, tc := range []struct{ query, id, code string }{
+		{`UPDATE organizations SET slug = 'acme--2' WHERE id = $1`, secondOrg, "23505"},
+		{`UPDATE repositories SET slug = 'payments' WHERE id = $1`, tiedRepo, "23505"},
+		{`UPDATE organizations SET slug = 'acme--1' WHERE id = $1`, secondOrg, "23514"},
+		{`UPDATE repositories SET slug = 'Not-a-slug' WHERE id = $1`, tiedRepo, "23514"},
+		{`UPDATE organizations SET slug = NULL WHERE id = $1`, secondOrg, "23502"},
+		{`UPDATE repositories SET slug = NULL WHERE id = $1`, tiedRepo, "23502"},
+	} {
+		_, err := conn.Exec(ctx, tc.query, tc.id)
+		var pgErr *pgconn.PgError
+		require.ErrorAs(t, err, &pgErr)
+		assert.Equal(t, tc.code, pgErr.Code, tc.query)
+	}
+
+	require.NoError(t, m.Steps(-1))
+	var columns int
+	require.NoError(t, conn.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
+		WHERE table_schema = 'public' AND table_name IN ('organizations', 'repositories') AND column_name = 'slug'`).Scan(&columns))
+	require.Zero(t, columns)
+	require.NoError(t, m.Steps(1))
+	assertBackfill()
 }
 
 func setupPostgresContainer(t *testing.T) *postgres.PostgresContainer {

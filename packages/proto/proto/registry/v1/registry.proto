@@ -39,6 +39,8 @@ message Repository {
   shared.Visibility visibility = 4;
   repeated SdkPreference sdk_preferences = 5;
   bool managed_by_buf = 6;
+  optional string slug = 7;
+  optional string organization_slug = 8;
 }
 
 message CreateRepositoryRequest {

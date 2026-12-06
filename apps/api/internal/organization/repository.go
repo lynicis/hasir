@@ -13,6 +13,7 @@ type Repository interface {
 	GetUserOrganizationsCount(ctx context.Context, userId string) (int, error)
 	GetOrganizationByName(ctx context.Context, name string) (*OrganizationDTO, error)
 	GetOrganizationById(ctx context.Context, id string) (*OrganizationDTO, error)
+	GetOrganizationBySlug(ctx context.Context, slug string) (*OrganizationDTO, error)
 	UpdateOrganization(ctx context.Context, org *OrganizationDTO) error
 	DeleteOrganization(ctx context.Context, id string) error
 	CreateInvites(ctx context.Context, invites []*OrganizationInviteDTO) error

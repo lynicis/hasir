@@ -13,6 +13,7 @@ message Organization {
   string id = 1;
   string name = 2;
   shared.Visibility visibility = 3;
+  optional string slug = 4;
 }
 
 message InvitationMember {

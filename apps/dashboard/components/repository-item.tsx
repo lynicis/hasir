@@ -1,34 +1,42 @@
-"use client";
+"use client"
 
-import { Button } from "@hasir/ui/components/button";
-import { Trash2 } from "lucide-react";
-import Link from "next/link";
+import { Button } from "@hasir/ui/components/button"
+import { Trash2 } from "lucide-react"
+import Link from "next/link"
+
+import { repositoryPath } from "@/lib/resource-paths"
 
 export interface OrganizationRepository {
-  id: string;
-  name: string;
-  visibility: "public" | "private";
-  managedByBuf?: boolean;
+  id: string
+  name: string
+  visibility: "public" | "private"
+  managedByBuf?: boolean
+  organizationSlug?: string
+  slug?: string
 }
 
 interface RepositoryItemProps {
-  repository: OrganizationRepository;
-  onDelete: (repository: OrganizationRepository) => void;
+  repository: OrganizationRepository
+  onDelete: (repository: OrganizationRepository) => void
 }
 
 export function RepositoryItem({ repository, onDelete }: RepositoryItemProps) {
-  const detailUrl = `/repository/${repository.id}`;
+  const detailUrl = repositoryPath(
+    repository.id,
+    repository.organizationSlug,
+    repository.slug
+  )
 
   return (
-    <div className="flex items-center justify-between rounded-md border bg-card px-4 py-3 hover:bg-accent transition-colors">
-      <Link href={detailUrl} className="flex items-center gap-3 flex-1">
-        <div className="flex flex-col flex-1">
+    <div className="flex items-center justify-between rounded-md border bg-card px-4 py-3 transition-colors hover:bg-accent">
+      <Link href={detailUrl} className="flex flex-1 items-center gap-3">
+        <div className="flex flex-1 flex-col">
           <div className="flex items-center gap-2">
-            <span className="font-medium text-sm hover:underline">
+            <span className="text-sm font-medium hover:underline">
               {repository.name}
             </span>
             <span
-              className={`text-xs px-2 py-0.5 rounded-none font-mono uppercase ${
+              className={`rounded-none px-2 py-0.5 font-mono text-xs uppercase ${
                 repository.visibility === "public"
                   ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
                   : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
@@ -44,13 +52,13 @@ export function RepositoryItem({ repository, onDelete }: RepositoryItemProps) {
           variant="ghost"
           size="icon"
           onClick={(e) => {
-            e.preventDefault();
-            onDelete(repository);
+            e.preventDefault()
+            onDelete(repository)
           }}
         >
           <Trash2 className="size-4" />
         </Button>
       </div>
     </div>
-  );
+  )
 }

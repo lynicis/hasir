@@ -1,7 +1,9 @@
 package sdkgenerator
 
 import (
+	"bytes"
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,6 +31,14 @@ func TestDefaultCommandRunner(t *testing.T) {
 		out, err := runner.RunCombined(ctx, "sh", []string{"-c", "echo partial; exit 1"}, t.TempDir())
 		require.Error(t, err)
 		assert.Contains(t, string(out), "partial")
+	})
+
+	t.Run("Stream forwards stdin, stdout and stderr and returns exit failure", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		err := runner.Stream(ctx, "sh", []string{"-c", "cat; printf warning >&2; exit 1"}, t.TempDir(), strings.NewReader("body"), &stdout, &stderr)
+		require.Error(t, err)
+		assert.Equal(t, "body", stdout.String())
+		assert.Equal(t, "warning", stderr.String())
 	})
 
 	t.Run("Pipe streams stdout from source to destination", func(t *testing.T) {

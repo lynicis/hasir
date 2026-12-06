@@ -188,6 +188,21 @@ func (mr *MockRepositoryMockRecorder) GetOrganizationByName(ctx, name any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrganizationByName", reflect.TypeOf((*MockRepository)(nil).GetOrganizationByName), ctx, name)
 }
 
+// GetOrganizationBySlug mocks base method.
+func (m *MockRepository) GetOrganizationBySlug(ctx context.Context, slug string) (*OrganizationDTO, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrganizationBySlug", ctx, slug)
+	ret0, _ := ret[0].(*OrganizationDTO)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrganizationBySlug indicates an expected call of GetOrganizationBySlug.
+func (mr *MockRepositoryMockRecorder) GetOrganizationBySlug(ctx, slug any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrganizationBySlug", reflect.TypeOf((*MockRepository)(nil).GetOrganizationBySlug), ctx, slug)
+}
+
 // GetOrganizations mocks base method.
 func (m *MockRepository) GetOrganizations(ctx context.Context, page, pageSize int) (*[]OrganizationDTO, error) {
 	m.ctrl.T.Helper()
