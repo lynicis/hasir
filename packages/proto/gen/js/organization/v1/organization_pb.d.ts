@@ -33,6 +33,11 @@ export declare type Organization = Message<"organization.v1.Organization"> & {
    * @generated from field: shared.Visibility visibility = 3;
    */
   visibility: Visibility;
+
+  /**
+   * @generated from field: optional string slug = 4;
+   */
+  slug?: string | undefined;
 };
 
 /**

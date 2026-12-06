@@ -30,6 +30,7 @@ type Organization struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Visibility    shared.Visibility      `protobuf:"varint,3,opt,name=visibility,proto3,enum=shared.Visibility" json:"visibility,omitempty"`
+	Slug          *string                `protobuf:"bytes,4,opt,name=slug,proto3,oneof" json:"slug,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -83,6 +84,13 @@ func (x *Organization) GetVisibility() shared.Visibility {
 		return x.Visibility
 	}
 	return shared.Visibility(0)
+}
+
+func (x *Organization) GetSlug() string {
+	if x != nil && x.Slug != nil {
+		return *x.Slug
+	}
+	return ""
 }
 
 type InvitationMember struct {
@@ -1041,13 +1049,15 @@ var File_organization_v1_organization_proto protoreflect.FileDescriptor
 
 const file_organization_v1_organization_proto_rawDesc = "" +
 	"\n" +
-	"\"organization/v1/organization.proto\x12\x0forganization.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1aregistry/v1/registry.proto\x1a\x13shared/filter.proto\x1a\x11shared/role.proto\x1a\x17shared/visibility.proto\"f\n" +
+	"\"organization/v1/organization.proto\x12\x0forganization.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1aregistry/v1/registry.proto\x1a\x13shared/filter.proto\x1a\x11shared/role.proto\x1a\x17shared/visibility.proto\"\x88\x01\n" +
 	"\fOrganization\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
 	"\n" +
 	"visibility\x18\x03 \x01(\x0e2\x12.shared.VisibilityR\n" +
-	"visibility\"]\n" +
+	"visibility\x12\x17\n" +
+	"\x04slug\x18\x04 \x01(\tH\x00R\x04slug\x88\x01\x01B\a\n" +
+	"\x05_slug\"]\n" +
 	"\x10InvitationMember\x12\x1d\n" +
 	"\x05email\x18\x01 \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12*\n" +
 	"\x04role\x18\x02 \x01(\x0e2\f.shared.RoleB\b\xbaH\x05\x82\x01\x02 \x00R\x04role\"\xb1\x01\n" +
@@ -1221,6 +1231,7 @@ func file_organization_v1_organization_proto_init() {
 	if File_organization_v1_organization_proto != nil {
 		return
 	}
+	file_organization_v1_organization_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

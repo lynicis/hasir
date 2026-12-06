@@ -67,6 +67,16 @@ export declare type Repository = Message<"registry.v1.Repository"> & {
    * @generated from field: bool managed_by_buf = 6;
    */
   managedByBuf: boolean;
+
+  /**
+   * @generated from field: optional string slug = 7;
+   */
+  slug?: string | undefined;
+
+  /**
+   * @generated from field: optional string organization_slug = 8;
+   */
+  organizationSlug?: string | undefined;
 };
 
 /**

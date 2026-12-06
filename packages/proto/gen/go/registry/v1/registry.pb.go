@@ -215,15 +215,17 @@ func (x *SdkPreference) GetStatus() bool {
 }
 
 type Repository struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	OrganizationId string                 `protobuf:"bytes,3,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	Visibility     shared.Visibility      `protobuf:"varint,4,opt,name=visibility,proto3,enum=shared.Visibility" json:"visibility,omitempty"`
-	SdkPreferences []*SdkPreference       `protobuf:"bytes,5,rep,name=sdk_preferences,json=sdkPreferences,proto3" json:"sdk_preferences,omitempty"`
-	ManagedByBuf   bool                   `protobuf:"varint,6,opt,name=managed_by_buf,json=managedByBuf,proto3" json:"managed_by_buf,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	OrganizationId   string                 `protobuf:"bytes,3,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	Visibility       shared.Visibility      `protobuf:"varint,4,opt,name=visibility,proto3,enum=shared.Visibility" json:"visibility,omitempty"`
+	SdkPreferences   []*SdkPreference       `protobuf:"bytes,5,rep,name=sdk_preferences,json=sdkPreferences,proto3" json:"sdk_preferences,omitempty"`
+	ManagedByBuf     bool                   `protobuf:"varint,6,opt,name=managed_by_buf,json=managedByBuf,proto3" json:"managed_by_buf,omitempty"`
+	Slug             *string                `protobuf:"bytes,7,opt,name=slug,proto3,oneof" json:"slug,omitempty"`
+	OrganizationSlug *string                `protobuf:"bytes,8,opt,name=organization_slug,json=organizationSlug,proto3,oneof" json:"organization_slug,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Repository) Reset() {
@@ -296,6 +298,20 @@ func (x *Repository) GetManagedByBuf() bool {
 		return x.ManagedByBuf
 	}
 	return false
+}
+
+func (x *Repository) GetSlug() string {
+	if x != nil && x.Slug != nil {
+		return *x.Slug
+	}
+	return ""
+}
+
+func (x *Repository) GetOrganizationSlug() string {
+	if x != nil && x.OrganizationSlug != nil {
+		return *x.OrganizationSlug
+	}
+	return ""
 }
 
 type CreateRepositoryRequest struct {
@@ -1245,7 +1261,7 @@ const file_registry_v1_registry_proto_rawDesc = "" +
 	"\x1aregistry/v1/registry.proto\x12\vregistry.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x13shared/filter.proto\x1a\x17shared/visibility.proto\"K\n" +
 	"\rSdkPreference\x12\"\n" +
 	"\x03sdk\x18\x01 \x01(\x0e2\x10.registry.v1.SDKR\x03sdk\x12\x16\n" +
-	"\x06status\x18\x02 \x01(\bR\x06status\"\xf8\x01\n" +
+	"\x06status\x18\x02 \x01(\bR\x06status\"\xe2\x02\n" +
 	"\n" +
 	"Repository\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -1255,7 +1271,11 @@ const file_registry_v1_registry_proto_rawDesc = "" +
 	"visibility\x18\x04 \x01(\x0e2\x12.shared.VisibilityR\n" +
 	"visibility\x12C\n" +
 	"\x0fsdk_preferences\x18\x05 \x03(\v2\x1a.registry.v1.SdkPreferenceR\x0esdkPreferences\x12$\n" +
-	"\x0emanaged_by_buf\x18\x06 \x01(\bR\fmanagedByBuf\"\xcb\x01\n" +
+	"\x0emanaged_by_buf\x18\x06 \x01(\bR\fmanagedByBuf\x12\x17\n" +
+	"\x04slug\x18\a \x01(\tH\x00R\x04slug\x88\x01\x01\x120\n" +
+	"\x11organization_slug\x18\b \x01(\tH\x01R\x10organizationSlug\x88\x01\x01B\a\n" +
+	"\x05_slugB\x14\n" +
+	"\x12_organization_slug\"\xcb\x01\n" +
 	"\x17CreateRepositoryRequest\x12/\n" +
 	"\x0forganization_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x0eorganizationId\x12\x1b\n" +
 	"\x04name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04name\x12<\n" +
@@ -1453,6 +1473,7 @@ func file_registry_v1_registry_proto_init() {
 	if File_registry_v1_registry_proto != nil {
 		return
 	}
+	file_registry_v1_registry_proto_msgTypes[1].OneofWrappers = []any{}
 	file_registry_v1_registry_proto_msgTypes[3].OneofWrappers = []any{}
 	file_registry_v1_registry_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
