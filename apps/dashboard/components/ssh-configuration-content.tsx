@@ -464,27 +464,50 @@ cat ~/.ssh/id_ed25519.pub`}</CodeBlock>
                 </h2>
                 <Separator className="mb-4" />
                 <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                  After making changes to your protobuf schema files, push them
-                  to Hasir using the standard Git workflow:
+                  Open or create a repository in the Hasir dashboard. Copy its
+                  SSH or HTTP(S) clone URL from the repository page.
                 </p>
-                <CodeBlock language="bash">{`# Stage your changes
-git add .
+                <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+                  For SSH, use the public key you added to Hasir. The default
+                  local SSH port is <code>2222</code>, separate from the HTTP
+                  port <code>8080</code>. If the copied SSH URL shows the HTTP
+                  port, replace it with your server’s SSH port. For HTTP(S), if
+                  Git prompts for credentials, enter <code>git</code> as the
+                  username and use a personal API key from{" "}
+                  <strong>Profile → SSH / API key</strong> as the password.
+                  Use HTTPS outside local development and don’t put the key
+                  in the clone URL.
+                </p>
 
-# Commit with a descriptive message
-git commit -m "feat: add user service definition"
+                <h3 className="mb-2 text-base font-semibold">
+                  Set your Git remote
+                </h3>
+                <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
+                  In your local repository, run <code>git remote -v</code>. If
+                  there’s no <code>origin</code>, add one. Replace{" "}
+                  <code>HASIR_CLONE_URL</code> with the URL you copied.
+                </p>
+                <CodeBlock language="bash">{`git remote add origin HASIR_CLONE_URL`}</CodeBlock>
+                <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
+                  If <code>origin</code> already points to the right URL, leave it
+                  as is. To switch it between HTTP(S) and SSH, update it instead
+                  of adding it again:
+                </p>
+                <CodeBlock language="bash">{`git remote set-url origin HASIR_CLONE_URL`}</CodeBlock>
 
-# Push to the remote repository
-git push origin main`}</CodeBlock>
-
-                <Alert className="mt-4">
-                  <Terminal className="size-4" />
-                  <AlertTitle>First push</AlertTitle>
-                  <AlertDescription>
-                    If you are pushing to a newly created repository, you may
-                    need to set the upstream branch:
-                    <CodeBlock language="bash">{`git push -u origin main`}</CodeBlock>
-                  </AlertDescription>
-                </Alert>
+                <h3 className="mb-2 text-base font-semibold">Commit and push</h3>
+                <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
+                  On your local <code>main</code> branch, stage the files you
+                  want to publish. Replace <code>proto/</code> with your schema
+                  path and include any Buf configuration your project needs.
+                </p>
+                <CodeBlock language="bash">{`git add -- proto/
+git commit -m "Add protobuf schemas"
+git push -u origin main`}</CodeBlock>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  After the push, open <strong>Commits</strong> on the Hasir
+                  repository page and check that your commit appears.
+                </p>
               </section>
 
               {/* Troubleshooting */}
@@ -496,6 +519,20 @@ git push origin main`}</CodeBlock>
                 <Separator className="mb-4" />
 
                 <div className="space-y-6">
+                  <div>
+                    <h3 className="mb-2 text-base font-semibold">
+                      src refspec main does not match any
+                    </h3>
+                    <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
+                      Git can’t find a local <code>main</code> commit to push.
+                      Run <code>git status</code>. If it says{" "}
+                      <code>No commits yet on main</code>, make your first commit
+                      before retrying the push. If you’re on a different branch,
+                      check the branch name you’re pushing. Changing the remote
+                      URL won’t fix this error.
+                    </p>
+                  </div>
+
                   <div>
                     <h3 className="mb-2 text-base font-semibold">
                       Permission denied (publickey)
