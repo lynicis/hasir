@@ -1,10 +1,12 @@
 package registry
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/goccy/go-json"
@@ -142,6 +144,32 @@ func (s *service) installGoDependencies(ctx context.Context, sdkRepoPath string,
 	return nil
 }
 
+type depcheckResult struct {
+	Dependencies []string            `json:"dependencies"`
+	Missing      map[string][]string `json:"missing"`
+}
+
+func parseDepcheckOutput(output []byte) (depcheckResult, error) {
+	trimmed := bytes.TrimSpace(output)
+	var result depcheckResult
+	if err := json.Unmarshal(trimmed, &result); err == nil {
+		return result, nil
+	}
+
+	for line := range bytes.SplitSeq(trimmed, []byte("\n")) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || line[0] != '{' {
+			continue
+		}
+		var candidate depcheckResult
+		if err := json.Unmarshal(line, &candidate); err == nil && (candidate.Missing != nil || candidate.Dependencies != nil) {
+			return candidate, nil
+		}
+	}
+
+	return depcheckResult{}, fmt.Errorf("no valid depcheck JSON found")
+}
+
 func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string) error {
 	runner := s.commandRunner()
 
@@ -154,16 +182,33 @@ func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string)
 		zap.L().Debug("package.json initialized", zap.String("path", sdkRepoPath))
 	}
 
-	output, depErr := runner.RunCombined(ctx, "npx", []string{"depcheck", "--json"}, sdkRepoPath)
+	depcheckArgs := []string{"--yes", "depcheck", "--json"}
 
-	var depResult struct {
-		Missing map[string][]string `json:"missing"`
+	var stdout, stderr []byte
+	var depErr error
+	if streamRunner, ok := runner.(sdkgenerator.StreamRunner); ok {
+		var outBuf, errBuf bytes.Buffer
+		depErr = streamRunner.Stream(ctx, "npx", depcheckArgs, sdkRepoPath, nil, &outBuf, &errBuf)
+		stdout = outBuf.Bytes()
+		stderr = errBuf.Bytes()
+	} else {
+		stdout, depErr = runner.RunCombined(ctx, "npx", depcheckArgs, sdkRepoPath)
 	}
-	if err := json.Unmarshal(output, &depResult); err != nil {
-		if depErr != nil {
-			return fmt.Errorf("depcheck failed: %w: %s", depErr, string(output))
+
+	depResult, err := parseDepcheckOutput(stdout)
+	if err != nil {
+		detail := strings.TrimSpace(string(stdout))
+		if errText := strings.TrimSpace(string(stderr)); errText != "" {
+			if detail != "" {
+				detail = errText + "\n" + detail
+			} else {
+				detail = errText
+			}
 		}
-		return fmt.Errorf("failed to parse depcheck output: %w: %s", err, string(output))
+		if depErr != nil {
+			return fmt.Errorf("depcheck failed: %w: %s", depErr, detail)
+		}
+		return fmt.Errorf("failed to parse depcheck output: %w: %s", err, detail)
 	}
 
 	if len(depResult.Missing) > 0 {
@@ -171,6 +216,7 @@ func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string)
 		for pkg := range depResult.Missing {
 			packages = append(packages, pkg)
 		}
+		slices.Sort(packages)
 
 		args := append([]string{"install", "--save"}, packages...)
 		if output, err := runner.RunCombined(ctx, "npm", args, sdkRepoPath); err != nil {

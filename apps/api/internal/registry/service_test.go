@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1796,6 +1797,27 @@ func TestService_GenerateDocumentation(t *testing.T) {
 		err := svc.GenerateDocumentation(ctx, repoID, commitHash, "/nonexistent/path", orgID)
 		require.Error(t, err)
 	})
+
+	t.Run("skips generation when index.md already exists for commit", func(t *testing.T) {
+		sdkDir := t.TempDir()
+		repoID := "repo-123"
+		commitHash := "abc123"
+		orgID := "org-123"
+
+		docsDir := filepath.Join(sdkDir, orgID, repoID, commitHash, "docs")
+		require.NoError(t, os.MkdirAll(docsDir, 0o750))
+		require.NoError(t, os.WriteFile(filepath.Join(docsDir, "index.md"), []byte("# Docs\n"), 0o600))
+
+		mockRunner := sdkgenerator.NewMockCommandRunner()
+		svc := &service{
+			sdkPath:      sdkDir,
+			docGenerator: sdkgenerator.NewDocumentationGenerator(mockRunner),
+		}
+
+		err := svc.GenerateDocumentation(context.Background(), repoID, commitHash, "/nonexistent/path", orgID)
+		require.NoError(t, err)
+		assert.Empty(t, mockRunner.Calls)
+	})
 }
 
 func TestNewService_WithConfig(t *testing.T) {
@@ -2255,6 +2277,23 @@ func TestSdkGenerationJobDTO(t *testing.T) {
 	})
 }
 
+type mockStreamCommandRunner struct {
+	*sdkgenerator.MockCommandRunner
+	StreamFunc func(ctx context.Context, name string, args []string, workDir string, stdin io.Reader, stdout, stderr io.Writer) error
+}
+
+func (m *mockStreamCommandRunner) Stream(ctx context.Context, name string, args []string, workDir string, stdin io.Reader, stdout, stderr io.Writer) error {
+	m.Calls = append(m.Calls, sdkgenerator.MockRunCall{
+		Name:    name,
+		Args:    args,
+		WorkDir: workDir,
+	})
+	if m.StreamFunc != nil {
+		return m.StreamFunc(ctx, name, args, workDir, stdin, stdout, stderr)
+	}
+	return nil
+}
+
 func TestService_installJsDependencies(t *testing.T) {
 	t.Run("installs missing packages when depcheck exits non-zero with valid JSON", func(t *testing.T) {
 		mockRunner := sdkgenerator.NewMockCommandRunner()
@@ -2275,7 +2314,52 @@ func TestService_installJsDependencies(t *testing.T) {
 
 		require.Len(t, mockRunner.Calls, 2)
 		assert.Equal(t, "npx", mockRunner.Calls[0].Name)
-		assert.Equal(t, []string{"depcheck", "--json"}, mockRunner.Calls[0].Args)
+		assert.Equal(t, []string{"--yes", "depcheck", "--json"}, mockRunner.Calls[0].Args)
+		assert.Equal(t, "npm", mockRunner.Calls[1].Name)
+		assert.Equal(t, []string{"install", "--save", "@bufbuild/protobuf"}, mockRunner.Calls[1].Args)
+	})
+
+	t.Run("ignores npm warn/notice stderr when using StreamRunner", func(t *testing.T) {
+		mockRunner := &mockStreamCommandRunner{
+			MockCommandRunner: sdkgenerator.NewMockCommandRunner(),
+			StreamFunc: func(_ context.Context, _ string, _ []string, _ string, _ io.Reader, stdout, stderr io.Writer) error {
+				_, _ = stderr.Write([]byte("npm warn exec The following package was not found and will be installed: depcheck@1.4.7\nnpm notice New major version of npm available!\n"))
+				_, _ = stdout.Write([]byte(`{"dependencies":[],"devDependencies":[],"missing":{"@bufbuild/protobuf":["user/v1/user_pb.ts"]},"using":{},"invalidFiles":{},"invalidDirs":{}}` + "\n"))
+				return errors.New("exit status 255")
+			},
+		}
+		mockRunner.RunCombinedFunc = func(_ context.Context, _ string, _ []string, _ string) ([]byte, error) {
+			return []byte("added 1 package"), nil
+		}
+
+		sdkDir := t.TempDir()
+
+		svc := &service{runner: mockRunner}
+		require.NoError(t, svc.installJsDependencies(context.Background(), sdkDir))
+
+		require.Len(t, mockRunner.Calls, 2)
+		assert.Equal(t, "npx", mockRunner.Calls[0].Name)
+		assert.Equal(t, []string{"--yes", "depcheck", "--json"}, mockRunner.Calls[0].Args)
+		assert.Equal(t, "npm", mockRunner.Calls[1].Name)
+		assert.Equal(t, []string{"install", "--save", "@bufbuild/protobuf"}, mockRunner.Calls[1].Args)
+	})
+
+	t.Run("parses depcheck JSON when combined output includes npm warn prefix", func(t *testing.T) {
+		mockRunner := sdkgenerator.NewMockCommandRunner()
+		mockRunner.RunCombinedFunc = func(_ context.Context, name string, _ []string, _ string) ([]byte, error) {
+			if name == "npx" {
+				return []byte("npm warn exec The following package was not found and will be installed: depcheck@1.4.7\n" +
+					`{"dependencies":[],"devDependencies":[],"missing":{"@bufbuild/protobuf":["user/v1/user_pb.ts"]}}` + "\n"), errors.New("exit status 255")
+			}
+			return []byte("added 1 package"), nil
+		}
+
+		sdkDir := t.TempDir()
+
+		svc := &service{runner: mockRunner}
+		require.NoError(t, svc.installJsDependencies(context.Background(), sdkDir))
+
+		require.Len(t, mockRunner.Calls, 2)
 		assert.Equal(t, "npm", mockRunner.Calls[1].Name)
 		assert.Equal(t, []string{"install", "--save", "@bufbuild/protobuf"}, mockRunner.Calls[1].Args)
 	})
@@ -2293,5 +2377,23 @@ func TestService_installJsDependencies(t *testing.T) {
 		err := svc.installJsDependencies(context.Background(), sdkDir)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "depcheck failed")
+	})
+
+	t.Run("returns error with stderr details when StreamRunner fails without JSON", func(t *testing.T) {
+		mockRunner := &mockStreamCommandRunner{
+			MockCommandRunner: sdkgenerator.NewMockCommandRunner(),
+			StreamFunc: func(_ context.Context, _ string, _ []string, _ string, _ io.Reader, _, stderr io.Writer) error {
+				_, _ = stderr.Write([]byte("npm ERR! network unreachable\n"))
+				return errors.New("exit status 1")
+			},
+		}
+
+		sdkDir := t.TempDir()
+
+		svc := &service{runner: mockRunner}
+		err := svc.installJsDependencies(context.Background(), sdkDir)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "depcheck failed")
+		assert.Contains(t, err.Error(), "npm ERR! network unreachable")
 	})
 }

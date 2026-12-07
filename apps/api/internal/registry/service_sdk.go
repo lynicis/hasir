@@ -427,6 +427,14 @@ func (s *service) GenerateSDK(ctx context.Context, repositoryId, commitHash stri
 
 func (s *service) GenerateDocumentation(ctx context.Context, repositoryId, commitHash, repoPath, organizationId string) error {
 	outputPath := filepath.Join(s.sdkPath, organizationId, repositoryId, commitHash, "docs")
+	indexPath := filepath.Join(outputPath, "index.md")
+	if info, err := os.Stat(indexPath); err == nil && info.Size() > 0 {
+		zap.L().Debug("documentation already generated for commit, skipping",
+			zap.String("repositoryId", repositoryId),
+			zap.String("commitHash", commitHash),
+			zap.String("outputPath", outputPath))
+		return nil
+	}
 
 	if _, err := sdkgenerator.GenerateFromRepo(ctx, s.docGenerator, repoPath, outputPath, ""); err != nil {
 		zap.L().Error("documentation generation failed",

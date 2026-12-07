@@ -50,11 +50,10 @@ func (g *DocumentationGenerator) generateWithBuf(ctx context.Context, input Gene
 	var sb strings.Builder
 	sb.WriteString("version: v2\n")
 	sb.WriteString("plugins:\n")
-	sb.WriteString("  - local: protoc-gen-doc\n")
+	sb.WriteString("  - remote: buf.build/community/pseudomuto-doc\n")
 	sb.WriteString("    out: ")
 	sb.WriteString(filepath.Clean(input.OutputPath))
 	sb.WriteString("\n")
-	sb.WriteString("    strategy: all\n")
 	sb.WriteString("    opt:\n")
 	sb.WriteString("      - markdown,index.md\n")
 

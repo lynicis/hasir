@@ -744,6 +744,17 @@ func TestDocumentationGenerator_Generate_ProtocError(t *testing.T) {
 func TestDocumentationGenerator_Generate_WithBufYaml(t *testing.T) {
 	ctx := context.Background()
 	mockRunner := NewMockCommandRunner()
+	var capturedTemplate string
+	mockRunner.RunFunc = func(_ context.Context, name string, args []string, _ string) ([]byte, error) {
+		if name == "buf" && len(args) >= 3 && args[0] == "generate" && args[1] == "--template" {
+			data, readErr := os.ReadFile(args[2])
+			if readErr != nil {
+				return nil, readErr
+			}
+			capturedTemplate = string(data)
+		}
+		return nil, nil
+	}
 	g := NewDocumentationGenerator(mockRunner)
 
 	tmpDir := t.TempDir()
@@ -778,6 +789,11 @@ func TestDocumentationGenerator_Generate_WithBufYaml(t *testing.T) {
 
 	assert.Equal(t, "buf", mockRunner.Calls[1].Name)
 	assert.Contains(t, mockRunner.Calls[1].Args, "generate")
+
+	// Verify generated template uses BSR remote plugin without strategy
+	assert.Contains(t, capturedTemplate, "remote: buf.build/community/pseudomuto-doc")
+	assert.NotContains(t, capturedTemplate, "local: protoc-gen-doc")
+	assert.NotContains(t, capturedTemplate, "strategy:")
 
 	// Ensure scalar section was removed
 	content, err := os.ReadFile(indexMdPath)
