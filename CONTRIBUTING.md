@@ -53,18 +53,17 @@ Each app has its own `Makefile`, dependency file, and tests. The root
 
 ### Quick Setup
 
+Start PostgreSQL as shown in the [local development guide](README.md#monorepo--local-development). If you didn't run Orca's setup hook, [set up the dashboard's session secret](apps/dashboard/README.md#environment-variables). Then run these commands from the repository root:
+
 ```bash
 # 1. Install all dependencies and generate protobuf code
 make setup          # bun install + buf generate + helm dep update
 
-# 2. Start local Postgres (required for API)
-cd apps/api && make run-postgres   # docker run -p 5432:5432 postgres:alpine
+# 2. Create the API config if it doesn't already exist, then edit it
+cp -n apps/api/config.example.json apps/api/config.json
 
-# 3. Edit dev config (committed with safe defaults)
-# apps/api/config.json — set MODE=development; loaded automatically in dev
-
-# 4. Start all apps in parallel
-make dev            # turbo run dev --parallel (API :8080, Dashboard :3000)
+# 3. Start the API (:8080), dashboard (:3000), and landing site (:3001)
+make dev
 ```
 
 ## Development Workflow

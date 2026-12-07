@@ -143,6 +143,8 @@ Read [`CONTEXT.md`](CONTEXT.md) for component internals, interceptor order, and 
 
 Local development requires Go >= 1.27, [Bun](https://bun.sh) >= 1.4, Node.js >= 24, [Buf](https://buf.build/docs/installation), and PostgreSQL 16+ (or Docker):
 
+Orca's setup hook creates the dashboard's local environment. If you're not running the hook, [set up the dashboard's session secret](apps/dashboard/README.md#environment-variables) before running `make dev`.
+
 ```bash
 git clone https://github.com/lynicis/hasir.git
 cd hasir
@@ -154,7 +156,6 @@ docker run -d --name hasir-postgres -p 5432:5432 \
 
 make setup
 cp apps/api/config.example.json apps/api/config.json
-cp apps/dashboard/.env.example apps/dashboard/.env.local
 make dev
 ```
 

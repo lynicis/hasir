@@ -1,7 +1,16 @@
 # Orca repository hooks.
-# Setup runs once in each new Orca-managed worktree (and on `orca worktree create --run-hooks`).
-# It mirrors the documented developer bootstrap: deps, generated proto, Helm deps.
+# Setup runs on creation when enabled for an Orca-managed worktree.
+# It bootstraps dependencies, generated code, and dashboard local config.
 # Archive is intentionally absent: a worktree here owns no long-lived services or data.
 scripts:
   setup: |
+    #!/usr/bin/env bash
     make setup
+    if [ ! -e apps/dashboard/.env.local ] && [ ! -L apps/dashboard/.env.local ]; then
+      (
+        umask 077
+        set -C
+        secret=$(openssl rand -hex 32) || exit
+        { cat apps/dashboard/.env.example && printf 'SESSION_SECRET=%s\n' "$secret"; } > apps/dashboard/.env.local
+      )
+    fi

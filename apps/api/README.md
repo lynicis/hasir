@@ -133,10 +133,12 @@ Development mode:
 make dev
 ```
 
+`make dev` reads `config.json` by default. To use another file, set `HASIR_CONFIG_PATH` to its absolute path. For a SOPS-encrypted file, also provide `SOPS_AGE_KEY_FILE` or `SOPS_AGE_KEY`.
+
 Production mode:
 
 ```bash
-go run main.go
+go run .
 ```
 
 The server will start on the configured port (default: 8080) and automatically apply database migrations.

@@ -9,7 +9,11 @@ build:
 	go build ./...
 
 dev:
-	MODE=development go run main.go
+	@if [ ! -f "$${HASIR_CONFIG_PATH:-config.json}" ]; then \
+		printf 'API config file not found: %s\nCopy config.example.json to config.json in apps/api and edit it, or set HASIR_CONFIG_PATH to an existing file.\n' "$${HASIR_CONFIG_PATH:-config.json}" >&2; \
+		exit 1; \
+	fi
+	MODE=development go run .
 
 test:
 	go test -count=1 -coverprofile=coverage.out -covermode=atomic ./...

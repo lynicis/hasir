@@ -120,19 +120,16 @@ bun install
 
 ### Environment Variables
 
-Create a `.env` file in the root directory:
+Orca's setup hook creates `apps/dashboard/.env.local` with a random session secret for each new worktree, unless the file already exists.
 
-```bash
-cp .env.example .env
-```
+Without Orca setup, copy `.env.example` to `.env.local` from `apps/dashboard` if you don't already have one. Generate a key with `openssl rand -hex 32` and set it as `SESSION_SECRET` in `.env.local`.
 
-Configure the following environment variables:
+If you already have a `.env.local`, add or replace `SESSION_SECRET` there with a random value of at least 32 characters. Keep it private and restart the dashboard after changing it.
+
+The template points to the local servers:
 
 ```env
-# Backend API URL (gRPC-web endpoint)
 NEXT_PUBLIC_API_URL=http://localhost:8080
-
-# Frontend base URL
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 ```
 

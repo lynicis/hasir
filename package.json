@@ -29,7 +29,7 @@
     "lint": "turbo run lint",
     "lint:actions": "actionlint",
     "typecheck": "turbo run typecheck",
-    "dev": "turbo run dev --parallel",
+    "dev": "turbo run dev",
     "proto": "turbo run proto",
     "generate": "turbo run generate",
     "docker": "turbo run docker",

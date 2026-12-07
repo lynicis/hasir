@@ -68,6 +68,11 @@
       "cache": false,
       "persistent": true
     },
+    "hasir-api#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["HASIR_CONFIG_PATH", "SOPS_AGE_KEY", "SOPS_AGE_KEY_FILE"]
+    },
     "proto": {
       "dependsOn": [
         "^proto"
