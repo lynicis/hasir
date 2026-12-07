@@ -12,7 +12,7 @@
 | Area | Location |
 |------|----------|
 | Public & `(authenticated)` routes | `app/` |
-| Auth & docs route handlers | `app/api/auth/{login,session,logout}/`, `app/api/docs/[org]/[repo]/[hash]/` |
+| Auth & docs route handlers | `app/api/auth/{login,session,logout}/`, `app/api/docs/[organizationId]/[repositoryId]/[commitHash]/` |
 | Session gate & security headers | `proxy.ts`, `lib/session.ts` |
 | Shared Connect transport & client | `lib/transport.ts`, `lib/use-client.ts`, `lib/use-client.impl.ts` |
 | Feature components | `components/` |
@@ -25,6 +25,7 @@
 - Keep `lib/use-client.ts` as the barrel re-exporting `lib/use-client.impl.ts` so `test/bun-setup.ts` module mocks intercept client calls.
 - Store auth tokens exclusively in the `iron-session` HTTP-only cookie (`lib/session.ts`); never use `localStorage`.
 - Colocate `*.test.ts` / `*.test.tsx` next to source files using `bun test`, `happy-dom`, and `@testing-library/react`.
+- Local dev requires `SESSION_SECRET` (>= 32 chars) in `.env.local` for `iron-session` (see `README.md`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

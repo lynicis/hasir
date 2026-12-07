@@ -26,4 +26,4 @@
 - Share the single `*pgxpool.Pool` initialized via `postgres.MustNewPool` in `main.go` across all repositories.
 - Maintain unary Connect interceptor order: `[csrf, validate, idempotency, auth, otel?]`.
 - Use `gomock` (`*_mock.go`) for service/handler unit tests and `testcontainers` (real Postgres) for `pkg/postgres` and `migrations_test.go`.
-- Use `MODE=development` to load `config.json` locally; production reads `HASIR_*` environment variables.
+- Local dev (`make dev`) requires `config.json` (copy `config.example.json`) or `HASIR_CONFIG_PATH` (plus `SOPS_AGE_KEY`/`SOPS_AGE_KEY_FILE` for `.sops.{json,yaml}`); production reads `HASIR_*` env vars.

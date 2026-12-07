@@ -8,12 +8,12 @@
 | Task | Command |
 |------|---------|
 | Bootstrap dependencies & codegen | `make setup` |
-| Start dev servers (API + Dashboard) | `make dev` |
+| Start dev servers (API, Dashboard, Landing) | `make dev` |
 | Test single Dashboard file | `cd apps/dashboard && bun test path/to/file.test.tsx` |
 | Test single Go package | `cd apps/api && go test -count=1 ./internal/registry/...` |
 | Lint single TS/JS file | `bunx eslint path/to/file.tsx` |
 | Lint single Go package | `cd apps/api && go tool golangci-lint run ./internal/registry/...` |
-| Typecheck single TS workspace | `turbo run typecheck --filter=hasir-dashboard` |
+| Typecheck single TS workspace | `bunx turbo run typecheck --filter=hasir-dashboard` |
 | Regenerate Protobuf SDKs (`packages/proto/gen/`) | `make proto` |
 | Regenerate Go mocks (`*_mock.go`) | `cd apps/api && make generate-mocks` |
 | Full PR verification gate | `make lint && make typecheck && make test` |
@@ -36,12 +36,12 @@
 ## Key Conventions
 - Plan multi-file changes in `openspec/changes/<name>/` per `openspec/config.yaml`; never create ad-hoc plan docs.
 - Query `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` first when `graphify-out/graph.json` exists; run `graphify update .` after code edits.
-- Edit protobuf schemas under `packages/proto/proto/<domain>/v1/*.proto` and run `make proto`; never edit or commit `packages/proto/gen/`.
+- Edit protobuf schemas under `packages/proto/proto/` and run `make proto`; never edit `packages/proto/gen/` by hand.
 - Regenerate Go mocks with `cd apps/api && make generate-mocks` after changing Go interfaces; never hand-edit `*_mock.go`.
 - Write database migrations as raw SQL pairs (`NNNNNN_name.{up,down}.sql`) in `apps/api/migrations/` and verify with `apps/api/migrations_test.go`; never use an ORM.
 - Route external CLI execution in Go through `sdkgenerator.CommandRunner`; never call `exec.Command` directly.
 - Call backend services in `apps/dashboard` via `useClient(Service)` from `apps/dashboard/lib/use-client.ts`; use `apps/dashboard/stores/registry-store.ts` for query invalidation counters only.
-- Encrypt secrets with SOPS (`apps/api/config.sops.json`, `apps/api/ssh_host_key` are sensitive); never commit plaintext secrets or `.env` files.
+- Encrypt secrets with SOPS (`apps/api/config.sops.json`, `apps/api/ssh_host_key` are sensitive); never commit plaintext secrets, `config.json`, or `.env*` files.
 - Create release changesets via `make release`; keep app (`hasir-<app>@*`), Helm (`hasir-helm@*`), and proto (`proto/v*`) release channels separate.
 
 ## Commit Attribution

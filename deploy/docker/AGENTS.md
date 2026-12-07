@@ -10,7 +10,7 @@
 | Path | Purpose |
 |------|---------|
 | `docker-compose.yml` | Production stack (`postgres`, `hasir-api`, `hasir-dashboard`, `nginx`, `certbot`) |
-| `docker-compose.override.yml` | Local dev overrides (`MODE=development`, mounts `apps/api/config.json`) |
+| `docker-compose.override.yml` | Local dev overrides (`MODE=development`, mounts `./config.json` from `config.example.json`) |
 | `shared/docker-bake.hcl` | Multi-stage `docker buildx bake` targets |
 | `nginx/` | Reverse proxy image and envsubst templates |
 | `scripts/` | Operator scripts (`setup.sh`, `deploy.sh`, `backup.sh`) |
