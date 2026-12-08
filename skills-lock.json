@@ -64,8 +64,8 @@
       "sourceType": "github"
     },
     "graphify": {
-      "commit": "32836e2b92d7e5e65f709f6d920e4c13af5e59f6",
-      "computedHash": "ae065545d705b2b30607b91e2536f0081c6e7c9ef46bbef65d93a785dfa47245",
+      "commit": "b2d70c5cfb1c125f26d323da933844a23802487d",
+      "computedHash": "45150641931dbee4264240267caf2b202b754b9587fd823a31ccb9f06c7afd3b",
       "skillPath": "graphify/SKILL.md",
       "source": "Graphify-Labs/graphify",
       "sourceType": "github"
@@ -134,8 +134,8 @@
       "sourceType": "github"
     },
     "shadcn": {
-      "commit": "28ec0d7ad085fac9a03605318684cc8faa29917b",
-      "computedHash": "4dee4ec2edcaf15a52f1a9288e35695376dfebc601a942277a96fa4eb40f1ef9",
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
       "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn/ui",
       "sourceType": "github"

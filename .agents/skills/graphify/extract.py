@@ -48,7 +48,7 @@ from graphify.rcfile import (
     get_language_overrides,
     set_language_overrides,
 )
-from graphify.extractors.engine import _cpp_is_header_guard, _js_import_is_type_only
+from graphify.extractors.engine import _cpp_is_header_guard, _cpp_qualified_matches, _js_import_is_type_only
 from graphify.extractors.typescript_tags import _TS_TYPED_TAG_END_RE, mask_ts_tag_type_arguments
 from graphify.extractors.base import (  # noqa: F401
     _LANGUAGE_BUILTIN_GLOBALS,
@@ -170,6 +170,7 @@ from graphify.extractors.resolution import (  # noqa: E402,F401
     _cpp_source_key,
     _cpp_exact_includes,
     _cpp_include_path,
+    _fold_go_types_into_context,
     _merge_go_package_types,
     _node_disambiguation_source_key,
     _package_entry_candidates,
@@ -5257,6 +5258,11 @@ _LANG_FAMILY_BY_EXT: dict[str, str] = {
 }
 
 
+def _is_yaml_source(source_file: object) -> bool:
+    """Whether a node comes from a YAML file, whose keys the YAML extractor emits."""
+    return bool(source_file) and effective_suffix(str(source_file)).lower() in (".yaml", ".yml")
+
+
 def _lang_family(source_file: object) -> str | None:
     """Interop family of the file's language, or None when unknown/not code."""
     if not source_file:
@@ -5727,6 +5733,11 @@ def _rewire_unique_stub_nodes(
         if node.get("_cpp_std"):
             continue  # the standard library's own type: never a project symbol (#5219)
         stubs.append(node)
+    # A stub whose id a definition already holds is that definition: an incremental
+    # run sees both when the definition sits in an unchanged file. Rewiring it by
+    # label would move the definition's own edges to a same-named neighbour.
+    defined_ids = {node.get("id") for node in nodes if node.get("source_file")}
+    stubs = [stub for stub in stubs if stub.get("id") not in defined_ids]
 
     # Language families referencing each stub, for the function-merge guard (#1781):
     # a cross-module `references` edge to a function used to dangle on a sourceless
@@ -5760,7 +5771,27 @@ def _rewire_unique_stub_nodes(
         stub_id = str(stub.get("id", ""))
         if not stub_id:
             continue
+        qualifier = stub.get("_cpp_qualifier")
+        if isinstance(qualifier, str) and qualifier:
+            # #5219: `Clock::duration` binds only to a definition whose qualified
+            # name ends with `Clock::duration`. A same-labelled node without that
+            # qualifier (a field `duration` of an unrelated struct) is not it, and
+            # no case-insensitive or function fallback applies.
+            qualified = [
+                c for c in real_by_label.get(_node_label_key(stub), [])
+                if isinstance(c.get("_cpp_qualified"), str)
+                and _cpp_qualified_matches(c["_cpp_qualified"], qualifier, str(stub.get("label", "")))
+            ]
+            target_id = qualified[0].get("id") if len(qualified) == 1 else None
+            if isinstance(target_id, str) and target_id and target_id != stub_id:
+                remap[stub_id] = target_id
+            continue
         candidates = in_stub_crate(stub, real_by_label.get(_node_label_key(stub), []))
+        if stub_families.get(stub_id):
+            # A YAML mapping key (`command:` in a docker-compose file) is data,
+            # not a definition code can name: a stub referenced from code never
+            # binds to one, so a Typer `@app.command()` no longer lands on it.
+            candidates = [c for c in candidates if not _is_yaml_source(c.get("source_file"))]
         if len(candidates) > 1 and all(
             _lang_family(c.get("source_file")) == "rust" for c in candidates
         ):
@@ -8616,10 +8647,16 @@ def _resolve_csharp_extension_calls(
                 chain = chain[:1]
             if not recv_name and chain:
                 if len(chain) > 1:
-                    # `x.F.M()` needs F's declared type, not x's: fail closed
-                    # rather than bind the extension to the root's type.
-                    continue
-                recv_name = chain[0]
+                    if rc.get("receiver_path") != chain:
+                        # `x.F.M()` needs F's declared type, not x's: fail closed
+                        # rather than bind the extension to the root's type.
+                        continue
+                    # `T.P.Ext()` (#5376 records `[T, P]` as both chain and
+                    # path): T names a type, not a value, so there is no root
+                    # type to bind wrongly. Treat the receiver as untyped, like
+                    # the qualified `Ns.T.P.Ext()` and like before #5376.
+                else:
+                    recv_name = chain[0]
             if not recv_name and receiver == "this":
                 owner = method_owner.get(caller)
                 owner_node = node_by_id.get(owner) if owner else None
@@ -12931,6 +12968,20 @@ def _extract_sequential(
 _PARALLEL_THRESHOLD = 20
 
 
+def _with_resolution_context(all_nodes: list[dict], context: list[dict] | None) -> list[dict]:
+    """Fresh nodes plus the unchanged corpus's, as a full build would see them.
+
+    A fresh node wins on an id collision, except a sourceless stub: `alloc.Manager`
+    in an edited file mints the stub `alloc_manager`, the id of `Manager` declared
+    in the unchanged `alloc/manager.go`. A full build sees both, so the context
+    definition is kept next to the stub rather than hidden by it.
+    """
+    if not context:
+        return all_nodes
+    defined = {n["id"] for n in all_nodes if n.get("source_file")}
+    return all_nodes + [n for n in context if n.get("id") and n["id"] not in defined]
+
+
 def extract(
     paths: list[Path],
     cache_root: Path | None = None,
@@ -12943,6 +12994,7 @@ def extract(
     release_parse_memo: bool = False,
     refresh_astro_cache: bool = False,
     refresh_paths: "Iterable[Path] | None" = None,
+    resolution_context_stub_ids: "Iterable[str] | None" = None,
 ) -> dict:
     """Extract AST nodes and edges from a list of code files.
 
@@ -12994,6 +13046,11 @@ def extract(
             would replay how its imports resolved before that change (an import
             of a module added since stays on its placeholder). Fresh results
             replace the cached ones.
+        resolution_context_stub_ids: bare ids of sourceless stubs that a file
+            NOT being extracted this run holds salted with its path (a type
+            two files reference, `a_swift_int` / `b_swift_int`). A stub of the
+            same id from `paths` is salted too, as it would be had both files
+            been extracted together.
     """
     paths = [Path(p) for p in paths]
     _refresh = frozenset(os.path.abspath(p) for p in (refresh_paths or ()))
@@ -13470,6 +13527,7 @@ def extract(
             resolution_context_edges=[e for e in resolution_context_edges or []
                                       if _cpp_source_key(e.get("source_file", ""), root) not in refreshed],
             release_parse_memo=release_parse_memo,
+            resolution_context_stub_ids=resolution_context_stub_ids,
         )
     # Function / method / class def ids for the cross-file indirect_call callable
     # guard. Built from the `_callable` node marker AFTER the id-remap / disambiguation
@@ -13507,6 +13565,9 @@ def extract(
     # Same fold for a Go package's type, which every file declaring a method on it mints
     # again under one id; also before disambiguation, which would otherwise split them.
     _merge_go_package_types(all_nodes, all_edges)
+    if resolution_context_nodes:
+        _fold_go_types_into_context(all_nodes, all_edges, root, resolution_context_nodes,
+                                    resolution_context_edges or [])
 
     # Remap file node IDs from absolute-path-derived to the canonical
     # {parent_dir}_{stem} spec form so (a) graph.json edge endpoints are stable
@@ -14115,6 +14176,7 @@ def extract(
     # type path, whatever their (salted) ids.
     _disambiguate_colliding_node_ids(
         all_nodes, all_edges, all_raw_calls, root, context_nodes=resolution_context_nodes,
+        context_stub_ids=resolution_context_stub_ids,
     )
     _merge_csharp_partial_class_nodes(per_file, all_nodes, all_edges, paths, root)
     _canonicalize_csharp_namespace_nodes(all_nodes, all_edges)
@@ -14197,8 +14259,8 @@ def extract(
         if e.get("_rust_use_name", "").isidentifier() and e["target"] not in _real_ids
         and (e["target"], e.get("source_file")) not in _stubbed
     }
-    _rewire_view = all_nodes + list(_use_stubs.values()) + [
-        n for n in resolution_context_nodes or [] if n.get("id") not in _fresh_ids]
+    _rewire_view = _with_resolution_context(
+        all_nodes + list(_use_stubs.values()), resolution_context_nodes)
     _rewire_unique_stub_nodes(_rewire_view, all_edges, root)
     _kept = {id(n) for n in _rewire_view} - {id(n) for n in _use_stubs.values()}
     all_nodes[:] = [n for n in all_nodes if id(n) in _kept]
@@ -14310,28 +14372,13 @@ def extract(
     # indirect_call callable guard (#2438, via the persisted `_callable` /
     # `_callable_class` markers), and — together with resolution_context_edges —
     # the member-call resolvers run by run_language_resolvers (#2437).
-    resolution_nodes = all_nodes
-    if resolution_context_nodes:
-        _fresh_ids = {n["id"] for n in all_nodes}
-        resolution_nodes = all_nodes + [
-            n for n in resolution_context_nodes
-            if n.get("id") and n["id"] not in _fresh_ids
-        ]
+    resolution_nodes = _with_resolution_context(all_nodes, resolution_context_nodes)
     _merge_cpp_forward_classes(all_nodes, all_edges, all_raw_calls, resolution_nodes,
                                resolution_context_edges or [], root)
-    if resolution_context_nodes:
-        fresh_ids = {n["id"] for n in all_nodes}
-        resolution_nodes = all_nodes + [n for n in resolution_context_nodes
-                                        if n.get("id") not in fresh_ids]
-    else:
-        resolution_nodes = all_nodes
+    resolution_nodes = _with_resolution_context(all_nodes, resolution_context_nodes)
     _merge_cpp_member_declarations(all_nodes, all_edges, all_raw_calls, resolution_nodes,
                                    resolution_context_edges or [], root)
-    if resolution_context_nodes:
-        fresh_ids = {n["id"] for n in all_nodes}
-        resolution_nodes = all_nodes + [n for n in resolution_context_nodes if n.get("id") not in fresh_ids]
-    else:
-        resolution_nodes = all_nodes
+    resolution_nodes = _with_resolution_context(all_nodes, resolution_context_nodes)
     # Single fused pass over resolution_nodes building three indexes that were
     # formerly three independent full scans (global_label_to_nids[_ci],
     # callable_nids, class_nids). No node mutation happens between the original
@@ -15039,11 +15086,25 @@ def extract(
 
     # A Rust `use` group keeps one edge per binding; its v8 edge only served the calls above.
     all_edges[:] = [e for e in all_edges if not e.pop("_rust_use_group", False)]
+    # A `use crate::m::f;` edge still pointing at its bare item placeholder
+    # (`f`) after the resolution pass above never found `m`'s file this run.
+    # An incremental rebuild later that adds exactly that file needs this
+    # path to widen out to this edge's own importer (#5725), since a bare
+    # item placeholder never otherwise carries its module name. Keep
+    # `_rust_use_module_path` on such an edge instead of stripping it
+    # unconditionally; a RESOLVED edge (real node id as its target) has
+    # nothing left to widen toward, so it is stripped as before.
+    # resolution_nodes, not all_nodes: on an incremental run the latter holds
+    # only this run's changed files, so a target already resolved to a node
+    # from the UNCHANGED corpus would otherwise look unresolved and keep the
+    # path info forever.
+    resolved_ids = {n["id"] for n in resolution_nodes if isinstance(n.get("id"), str) and n.get("source_file")}
     for e in all_edges:
         e.pop("_rust_use_binding", None)
         e.pop("_rust_use_name", None)
         e.pop("_rust_pub_use", None)
-        e.pop("_rust_use_module_path", None)
+        if e.get("target") in resolved_ids:
+            e.pop("_rust_use_module_path", None)
     for n in all_nodes:
         n.pop("_rust_use_roots", None)
 
@@ -15262,6 +15323,13 @@ def extract(
             _item["definition_file"] = PurePath(_df).as_posix()
 
     _stamp_cpp_condition_provenance(all_nodes, all_edges)
+
+    # A sourceless stub can share its id with a definition in an unchanged file:
+    # `v1.Node` and `Node` in `v1/types.go` are both `v1_node`. A full build keeps
+    # the definition, but a returned stub replaced it when merged into the graph.
+    if resolution_context_nodes:
+        defined = {n.get("id") for n in resolution_context_nodes if n.get("source_file")}
+        all_nodes[:] = [n for n in all_nodes if n.get("source_file") or n.get("id") not in defined]
 
     return {
         "nodes": all_nodes,
