@@ -97,9 +97,9 @@ jobs:
         with:
           category: "/language:${{ matrix.language }}"
 
-      - name: Scan for vulnerabilities
+      - name: Scan Go dependencies for vulnerabilities
         if: matrix.language == 'go'
-        run: make vuln
+        run: cd apps/api && make vuln
 
   container-security:
     name: Container Security (${{ matrix.target }})
