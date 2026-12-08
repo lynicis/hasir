@@ -1578,6 +1578,222 @@ plugins:
 		err = svc.TriggerSdkGeneration(ctx, repoID, commitHash)
 		require.NoError(t, err)
 	})
+
+	t.Run("prefers configured SDK preferences over buf.gen.yaml on managed by buf repo", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		repoID := "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		commitHash := initGitRepoWithBufGen(t, repoPath, `version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+  - remote: buf.build/bufbuild/es
+    out: gen/js
+`)
+
+		svc := &service{
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+			rootPath:   tmpDir,
+		}
+
+		ctx := context.Background()
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:             repoID,
+				ManagedByBuf:   true,
+				OrganizationId: "org-123",
+			}, nil)
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{
+				{Id: "pref-1", RepositoryId: repoID, Sdk: SdkGoGrpc, Status: true},
+				{Id: "pref-2", RepositoryId: repoID, Sdk: SdkGoProtobuf, Status: false},
+				{Id: "pref-3", RepositoryId: repoID, Sdk: SdkJsBufbuildEs, Status: false},
+			}, nil)
+
+		mockQueue.EXPECT().
+			EnqueueSdkGenerationJobs(ctx, gomock.Len(1)).
+			DoAndReturn(func(_ context.Context, jobs []*SdkGenerationJobDTO) error {
+				assert.Equal(t, SdkGoGrpc, jobs[0].Sdk)
+				assert.Equal(t, repoID, jobs[0].RepositoryId)
+				assert.Equal(t, commitHash, jobs[0].CommitHash)
+				return nil
+			})
+
+		err := svc.TriggerSdkGeneration(ctx, repoID, commitHash)
+		require.NoError(t, err)
+	})
+
+	t.Run("does not fall back to buf.gen.yaml when all configured preferences are disabled", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		sdkDir := t.TempDir()
+		repoID := "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		commitHash := initGitRepoWithBufGen(t, repoPath, `version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+  - remote: buf.build/bufbuild/es
+    out: gen/js
+`)
+
+		docGenerated := make(chan struct{}, 1)
+		docRunner := sdkgenerator.NewMockCommandRunner()
+		docRunner.RunFunc = func(_ context.Context, _ string, _ []string, _ string) ([]byte, error) {
+			docFilePath := filepath.Join(sdkDir, "org-123", repoID, commitHash, "docs", "index.md")
+			require.NoError(t, os.WriteFile(docFilePath, []byte("# Docs"), 0o644))
+			select {
+			case docGenerated <- struct{}{}:
+			default:
+			}
+			return nil, nil
+		}
+
+		svc := &service{
+			repository:   mockRepo,
+			sdkQueue:     mockQueue,
+			rootPath:     tmpDir,
+			sdkPath:      sdkDir,
+			docGenerator: sdkgenerator.NewDocumentationGenerator(docRunner),
+		}
+
+		ctx := context.Background()
+		orgID := "org-123"
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:             repoID,
+				ManagedByBuf:   true,
+				OrganizationId: orgID,
+			}, nil)
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{
+				{Id: "pref-1", RepositoryId: repoID, Sdk: SdkGoProtobuf, Status: false},
+				{Id: "pref-2", RepositoryId: repoID, Sdk: SdkJsBufbuildEs, Status: false},
+			}, nil)
+
+		// EnqueueSdkGenerationJobs must NOT be called even though buf.gen.yaml exists.
+		err := svc.TriggerSdkGeneration(ctx, repoID, commitHash)
+		require.NoError(t, err)
+
+		select {
+		case <-docGenerated:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for async documentation generation")
+		}
+		docFilePath := filepath.Join(sdkDir, orgID, repoID, commitHash, "docs", "index.md")
+		_, statErr := os.Stat(docFilePath)
+		assert.NoError(t, statErr, "documentation index.md should still be generated")
+	})
+
+	t.Run("does not auto-detect from buf.gen.yaml when repository is not managed by buf", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		sdkDir := t.TempDir()
+		repoID := "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		commitHash := initGitRepoWithBufGen(t, repoPath, `version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+`)
+
+		docGenerated := make(chan struct{}, 1)
+		docRunner := sdkgenerator.NewMockCommandRunner()
+		docRunner.RunFunc = func(_ context.Context, _ string, _ []string, _ string) ([]byte, error) {
+			select {
+			case docGenerated <- struct{}{}:
+			default:
+			}
+			return nil, nil
+		}
+
+		svc := &service{
+			repository:   mockRepo,
+			sdkQueue:     mockQueue,
+			rootPath:     tmpDir,
+			sdkPath:      sdkDir,
+			docGenerator: sdkgenerator.NewDocumentationGenerator(docRunner),
+		}
+
+		ctx := context.Background()
+		orgID := "org-123"
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:             repoID,
+				ManagedByBuf:   false,
+				OrganizationId: orgID,
+			}, nil)
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{}, nil)
+
+		// EnqueueSdkGenerationJobs must NOT be called for non-Buf repos.
+		err := svc.TriggerSdkGeneration(ctx, repoID, commitHash)
+		require.NoError(t, err)
+
+		select {
+		case <-docGenerated:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for async documentation generation")
+		}
+	})
+}
+
+func initGitRepoWithBufGen(t *testing.T, repoPath, bufGenContent string) string {
+	t.Helper()
+
+	require.NoError(t, os.WriteFile(filepath.Join(repoPath, "test.proto"), []byte("syntax = \"proto3\";\npackage test.v1;\nmessage Ping {}\n"), 0o644))
+	if bufGenContent != "" {
+		require.NoError(t, os.WriteFile(filepath.Join(repoPath, "buf.gen.yaml"), []byte(bufGenContent), 0o644))
+	}
+
+	cmds := [][]string{
+		{"git", "init"},
+		{"git", "config", "user.email", "test@test.com"},
+		{"git", "config", "user.name", "Test"},
+		{"git", "add", "."},
+		{"git", "commit", "-m", "initial commit"},
+	}
+	for _, args := range cmds {
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Dir = repoPath
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "command %v failed: %s", args, string(out))
+	}
+
+	cmd := exec.Command("git", "rev-parse", "HEAD")
+	cmd.Dir = repoPath
+	out, err := cmd.Output()
+	require.NoError(t, err)
+	return strings.TrimSpace(string(out))
 }
 
 func TestDetectSdksFromBufGen(t *testing.T) {
@@ -2071,6 +2287,117 @@ func TestService_UpdateSdkPreferences(t *testing.T) {
 		require.Error(t, err)
 		assert.ErrorContains(t, err, "only organization owners can perform this operation")
 	})
+
+	t.Run("success - managed by buf repo updates preferences and enqueues trigger job", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockOrgRepo := authorization.NewMockMemberRoleChecker(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		svc := &service{
+			rootPath:   t.TempDir(),
+			repository: mockRepo,
+			orgRepo:    mockOrgRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		const repoID = "repo-123"
+		const orgID = "org-123"
+		const userID = "user-123"
+		const repoPath = "./repos/repo-123"
+		ctx := testAuthInterceptor(userID)
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:             repoID,
+				Name:           "buf-repo",
+				OrganizationId: orgID,
+				Path:           repoPath,
+				ManagedByBuf:   true,
+			}, nil)
+
+		mockOrgRepo.EXPECT().
+			GetMemberRole(ctx, orgID, userID).
+			Return(authorization.MemberRoleOwner, nil)
+
+		mockRepo.EXPECT().
+			UpdateSdkPreferences(ctx, repoID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, prefs []SdkPreferencesDTO) error {
+				require.Len(t, prefs, 2)
+				assert.Equal(t, SdkGoGrpc, prefs[0].Sdk)
+				assert.True(t, prefs[0].Status)
+				assert.Equal(t, SdkGoProtobuf, prefs[1].Sdk)
+				assert.False(t, prefs[1].Status)
+				return nil
+			})
+
+		mockQueue.EXPECT().
+			EnqueueSdkTriggerJob(ctx, gomock.Any()).
+			Return(nil)
+
+		err := svc.UpdateSdkPreferences(ctx, &registryv1.UpdateSdkPreferencesRequest{
+			Id: repoID,
+			SdkPreferences: []*registryv1.SdkPreference{
+				{Sdk: registryv1.SDK_SDK_GO_GRPC, Status: true},
+				{Sdk: registryv1.SDK_SDK_GO_PROTOBUF, Status: false},
+			},
+		})
+		require.NoError(t, err)
+	})
+
+	t.Run("success - managed by buf repo saves all disabled preferences without enqueueing trigger job", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockOrgRepo := authorization.NewMockMemberRoleChecker(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		svc := &service{
+			rootPath:   t.TempDir(),
+			repository: mockRepo,
+			orgRepo:    mockOrgRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		const repoID = "repo-123"
+		const orgID = "org-123"
+		const userID = "user-123"
+		const repoPath = "./repos/repo-123"
+		ctx := testAuthInterceptor(userID)
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:             repoID,
+				Name:           "buf-repo",
+				OrganizationId: orgID,
+				Path:           repoPath,
+				ManagedByBuf:   true,
+			}, nil)
+
+		mockOrgRepo.EXPECT().
+			GetMemberRole(ctx, orgID, userID).
+			Return(authorization.MemberRoleOwner, nil)
+
+		mockRepo.EXPECT().
+			UpdateSdkPreferences(ctx, repoID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, prefs []SdkPreferencesDTO) error {
+				require.Len(t, prefs, 2)
+				assert.False(t, prefs[0].Status)
+				assert.False(t, prefs[1].Status)
+				return nil
+			})
+
+		// EnqueueSdkTriggerJob must NOT be called when all preferences are disabled.
+		err := svc.UpdateSdkPreferences(ctx, &registryv1.UpdateSdkPreferencesRequest{
+			Id: repoID,
+			SdkPreferences: []*registryv1.SdkPreference{
+				{Sdk: registryv1.SDK_SDK_GO_PROTOBUF, Status: false},
+				{Sdk: registryv1.SDK_SDK_JS_BUFBUILD_ES, Status: false},
+			},
+		})
+		require.NoError(t, err)
+	})
 }
 
 func TestService_ProcessSdkTrigger(t *testing.T) {
@@ -2249,6 +2576,284 @@ func TestService_ProcessSdkTrigger(t *testing.T) {
 
 		err := svc.ProcessSdkTrigger(ctx, repoID, repoPath)
 		require.Error(t, err)
+	})
+
+	t.Run("success - queue not configured", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+
+		svc := &service{
+			rootPath:   "./repos",
+			repository: mockRepo,
+			sdkQueue:   nil,
+		}
+
+		err := svc.ProcessSdkTrigger(context.Background(), "repo-123", "./repos/repo-123")
+		require.NoError(t, err)
+	})
+
+	t.Run("success - auto-detects per commit from buf.gen.yaml when managed by buf and preferences unconfigured", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		const repoID = "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		commit1 := initGitRepoWithBufGen(t, repoPath, `version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+`)
+
+		require.NoError(t, os.WriteFile(filepath.Join(repoPath, "buf.gen.yaml"), []byte(`version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+  - remote: buf.build/bufbuild/es
+    out: gen/js
+`), 0o644))
+		for _, args := range [][]string{{"git", "add", "."}, {"git", "commit", "-m", "add js sdk"}} {
+			cmd := exec.Command(args[0], args[1:]...)
+			cmd.Dir = repoPath
+			out, err := cmd.CombinedOutput()
+			require.NoError(t, err, "command %v failed: %s", args, string(out))
+		}
+		cmd := exec.Command("git", "rev-parse", "HEAD")
+		cmd.Dir = repoPath
+		out, err := cmd.Output()
+		require.NoError(t, err)
+		commit2 := strings.TrimSpace(string(out))
+
+		svc := &service{
+			rootPath:   tmpDir,
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		ctx := context.Background()
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{}, nil)
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:           repoID,
+				Path:         repoPath,
+				ManagedByBuf: true,
+			}, nil)
+
+		mockRepo.EXPECT().
+			GetCommits(ctx, repoPath, 1, 10000).
+			Return([]*registryv1.Commit{
+				{Id: commit2, Message: "add js sdk"},
+				{Id: commit1, Message: "initial commit"},
+			}, 2, nil)
+
+		mockQueue.EXPECT().
+			EnqueueSdkGenerationJobs(ctx, gomock.Len(3)).
+			DoAndReturn(func(_ context.Context, jobs []*SdkGenerationJobDTO) error {
+				byCommit := make(map[string][]SDK)
+				for _, j := range jobs {
+					assert.Equal(t, repoID, j.RepositoryId)
+					byCommit[j.CommitHash] = append(byCommit[j.CommitHash], j.Sdk)
+				}
+				assert.ElementsMatch(t, []SDK{SdkGoProtobuf}, byCommit[commit1])
+				assert.ElementsMatch(t, []SDK{SdkGoProtobuf, SdkJsBufbuildEs}, byCommit[commit2])
+				return nil
+			})
+
+		err = svc.ProcessSdkTrigger(ctx, repoID, repoPath)
+		require.NoError(t, err)
+	})
+
+	t.Run("success - no jobs when managed by buf, unconfigured, and no buf.gen.yaml", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		const repoID = "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		commitHash := initGitRepoWithBufGen(t, repoPath, "")
+
+		svc := &service{
+			rootPath:   tmpDir,
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		ctx := context.Background()
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{}, nil)
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:           repoID,
+				Path:         repoPath,
+				ManagedByBuf: true,
+			}, nil)
+
+		mockRepo.EXPECT().
+			GetCommits(ctx, repoPath, 1, 10000).
+			Return([]*registryv1.Commit{{Id: commitHash, Message: "initial commit"}}, 1, nil)
+
+		// EnqueueSdkGenerationJobs must NOT be called when no SDKs are detected.
+		err := svc.ProcessSdkTrigger(ctx, repoID, repoPath)
+		require.NoError(t, err)
+	})
+
+	t.Run("success - prefers configured preferences over buf.gen.yaml on managed by buf repo", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		const repoID = "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		commitHash := initGitRepoWithBufGen(t, repoPath, `version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+  - remote: buf.build/bufbuild/es
+    out: gen/js
+`)
+
+		svc := &service{
+			rootPath:   tmpDir,
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		ctx := context.Background()
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{
+				{Id: "pref-1", RepositoryId: repoID, Sdk: SdkGoGrpc, Status: true},
+				{Id: "pref-2", RepositoryId: repoID, Sdk: SdkGoProtobuf, Status: false},
+			}, nil)
+
+		mockRepo.EXPECT().
+			GetCommits(ctx, repoPath, 1, 10000).
+			Return([]*registryv1.Commit{{Id: commitHash, Message: "initial commit"}}, 1, nil)
+
+		mockQueue.EXPECT().
+			EnqueueSdkGenerationJobs(ctx, gomock.Len(1)).
+			DoAndReturn(func(_ context.Context, jobs []*SdkGenerationJobDTO) error {
+				assert.Equal(t, SdkGoGrpc, jobs[0].Sdk)
+				assert.Equal(t, commitHash, jobs[0].CommitHash)
+				return nil
+			})
+
+		err := svc.ProcessSdkTrigger(ctx, repoID, repoPath)
+		require.NoError(t, err)
+	})
+
+	t.Run("success - does not fall back to buf.gen.yaml when all preferences disabled on managed by buf repo", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		tmpDir := t.TempDir()
+		const repoID = "repo-123"
+		repoPath := filepath.Join(tmpDir, repoID)
+		require.NoError(t, os.MkdirAll(repoPath, 0o750))
+
+		_ = initGitRepoWithBufGen(t, repoPath, `version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+`)
+
+		svc := &service{
+			rootPath:   tmpDir,
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		ctx := context.Background()
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{
+				{Id: "pref-1", RepositoryId: repoID, Sdk: SdkGoProtobuf, Status: false},
+				{Id: "pref-2", RepositoryId: repoID, Sdk: SdkJsBufbuildEs, Status: false},
+			}, nil)
+
+		// Neither GetCommits nor EnqueueSdkGenerationJobs should be called.
+		err := svc.ProcessSdkTrigger(ctx, repoID, repoPath)
+		require.NoError(t, err)
+	})
+
+	t.Run("success - no jobs when unconfigured on non-buf repo", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		svc := &service{
+			rootPath:   "./repos",
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		ctx := context.Background()
+		const repoID = "repo-123"
+		const repoPath = "./repos/repo-123"
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{}, nil)
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(&RepositoryDTO{
+				Id:           repoID,
+				Path:         repoPath,
+				ManagedByBuf: false,
+			}, nil)
+
+		err := svc.ProcessSdkTrigger(ctx, repoID, repoPath)
+		require.NoError(t, err)
+	})
+
+	t.Run("error - failed to fetch repository when preferences unconfigured", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockRepo := NewMockRepository(ctrl)
+		mockQueue := NewMockSdkGenerationQueue(ctrl)
+
+		svc := &service{
+			rootPath:   "./repos",
+			repository: mockRepo,
+			sdkQueue:   mockQueue,
+		}
+
+		ctx := context.Background()
+		const repoID = "repo-123"
+		const repoPath = "./repos/repo-123"
+
+		mockRepo.EXPECT().
+			GetSdkPreferences(ctx, repoID).
+			Return([]SdkPreferencesDTO{}, nil)
+
+		mockRepo.EXPECT().
+			GetRepositoryById(ctx, repoID).
+			Return(nil, errors.New("repository database error"))
+
+		err := svc.ProcessSdkTrigger(ctx, repoID, repoPath)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "repository database error")
 	})
 }
 

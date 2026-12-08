@@ -111,23 +111,84 @@ func (s *service) enqueueSdkTriggerJob(ctx context.Context, repositoryId, repoPa
 
 var ErrEmptyRepository = errors.New("repository has no commits")
 
+func hasConfiguredSdkPreferences(prefs []SdkPreferencesDTO) bool {
+	return len(prefs) > 0
+}
+
+func enabledSdksFromPreferences(prefs []SdkPreferencesDTO) []SDK {
+	var sdks []SDK
+	for _, pref := range prefs {
+		if pref.Status {
+			sdks = append(sdks, pref.Sdk)
+		}
+	}
+	return sdks
+}
+
+func (s *service) resolveRepoPath(repositoryId, repoPath string) string {
+	if repoPath != "" {
+		return repoPath
+	}
+	return filepath.Join(s.rootPath, repositoryId)
+}
+
+// resolveSdksForCommit treats explicit SDK preferences as the primary source of truth.
+// It only falls back to buf.gen.yaml auto-detection for Buf-managed repositories
+// that have never had SDK preferences configured.
+func (s *service) resolveSdksForCommit(
+	ctx context.Context,
+	repo *RepositoryDTO,
+	sdkPreferences []SdkPreferencesDTO,
+	repoFullPath string,
+	commitHash string,
+) []SDK {
+	if hasConfiguredSdkPreferences(sdkPreferences) {
+		return enabledSdksFromPreferences(sdkPreferences)
+	}
+
+	if repo == nil || !repo.ManagedByBuf {
+		return nil
+	}
+
+	detectedSdks := s.detectSdksFromRepoCommit(ctx, repoFullPath, commitHash)
+	if len(detectedSdks) > 0 {
+		zap.L().Info("auto-detected SDKs from buf.gen.yaml",
+			zap.String("repositoryId", repo.Id),
+			zap.String("commitHash", commitHash),
+			zap.Int("sdkCount", len(detectedSdks)))
+	}
+
+	return detectedSdks
+}
+
 func (s *service) ProcessSdkTrigger(ctx context.Context, repositoryId, repoPath string) error {
+	if s.sdkQueue == nil {
+		zap.L().Debug("SDK generation queue is not configured, skipping SDK trigger processing")
+		return nil
+	}
+
 	sdkPreferences, err := s.repository.GetSdkPreferences(ctx, repositoryId)
 	if err != nil {
 		return err
 	}
 
-	var enabledSdks []SdkPreferencesDTO
-	for _, pref := range sdkPreferences {
-		if pref.Status {
-			enabledSdks = append(enabledSdks, pref)
+	var repo *RepositoryDTO
+	if hasConfiguredSdkPreferences(sdkPreferences) {
+		if len(enabledSdksFromPreferences(sdkPreferences)) == 0 {
+			zap.L().Debug("no SDK preferences enabled for repository, skipping SDK generation",
+				zap.String("repositoryId", repositoryId))
+			return nil
 		}
-	}
-
-	if len(enabledSdks) == 0 {
-		zap.L().Debug("no SDK preferences enabled for repository, skipping SDK generation",
-			zap.String("repositoryId", repositoryId))
-		return nil
+	} else {
+		repo, err = s.repository.GetRepositoryById(ctx, repositoryId)
+		if err != nil {
+			return fmt.Errorf("failed to fetch repository: %w", err)
+		}
+		if !repo.ManagedByBuf {
+			zap.L().Debug("no SDK preferences configured for repository, skipping SDK generation",
+				zap.String("repositoryId", repositoryId))
+			return nil
+		}
 	}
 
 	commits, _, err := s.repository.GetCommits(ctx, repoPath, 1, 10000)
@@ -149,13 +210,23 @@ func (s *service) ProcessSdkTrigger(ctx context.Context, repositoryId, repoPath 
 		return nil
 	}
 
+	repoFullPath := s.resolveRepoPath(repositoryId, repoPath)
 	var jobs []*SdkGenerationJobDTO
 	now := time.Now().UTC()
 
 	for _, commit := range commits {
-		for _, sdk := range enabledSdks {
-			jobs = append(jobs, newPendingSdkGenerationJob(repositoryId, commit.GetId(), sdk.Sdk, now))
+		sdks := s.resolveSdksForCommit(ctx, repo, sdkPreferences, repoFullPath, commit.GetId())
+		for _, sdk := range sdks {
+			jobs = append(jobs, newPendingSdkGenerationJob(repositoryId, commit.GetId(), sdk, now))
 		}
+	}
+
+	if len(jobs) == 0 {
+		zap.L().Debug("no SDKs resolved for repository commits, skipping SDK generation",
+			zap.String("repositoryId", repositoryId),
+			zap.Int("commitCount", len(commits)),
+		)
+		return nil
 	}
 
 	if err := s.sdkQueue.EnqueueSdkGenerationJobs(ctx, jobs); err != nil {
@@ -200,36 +271,23 @@ func (s *service) TriggerSdkGeneration(ctx context.Context, repositoryId, commit
 		return err
 	}
 
-	var jobs []*SdkGenerationJobDTO
-	now := time.Now().UTC()
+	repoFullPath := s.resolveRepoPath(repositoryId, repo.Path)
+	sdks := s.resolveSdksForCommit(ctx, repo, sdkPreferences, repoFullPath, commitHash)
 
-	for _, pref := range sdkPreferences {
-		if !pref.Status {
-			continue
-		}
-		jobs = append(jobs, newPendingSdkGenerationJob(repositoryId, commitHash, pref.Sdk, now))
-	}
-
-	if len(jobs) == 0 && repo.ManagedByBuf {
-		repoFullPath := filepath.Join(s.rootPath, repositoryId)
-		if detectedSdks := s.detectSdksFromRepoCommit(ctx, repoFullPath, commitHash); len(detectedSdks) > 0 {
-			zap.L().Info("auto-detected SDKs from buf.gen.yaml",
-				zap.String("repositoryId", repositoryId),
-				zap.String("commitHash", commitHash),
-				zap.Int("sdkCount", len(detectedSdks)))
-
-			for _, sdk := range detectedSdks {
-				jobs = append(jobs, newPendingSdkGenerationJob(repositoryId, commitHash, sdk, now))
-			}
-		}
-	}
-
-	if len(jobs) == 0 {
+	if len(sdks) == 0 {
 		zap.L().Info("no SDK preferences enabled for repository, skipping SDK generation",
 			zap.String("repositoryId", repositoryId),
-			zap.String("commitHash", commitHash))
+			zap.String("commitHash", commitHash),
+			zap.Bool("preferencesConfigured", hasConfiguredSdkPreferences(sdkPreferences)),
+			zap.Bool("managedByBuf", repo.ManagedByBuf))
 		s.triggerAsyncDocumentation(repositoryId, commitHash, repo.OrganizationId)
 		return nil
+	}
+
+	now := time.Now().UTC()
+	jobs := make([]*SdkGenerationJobDTO, 0, len(sdks))
+	for _, sdk := range sdks {
+		jobs = append(jobs, newPendingSdkGenerationJob(repositoryId, commitHash, sdk, now))
 	}
 
 	if err := s.sdkQueue.EnqueueSdkGenerationJobs(ctx, jobs); err != nil {

@@ -187,14 +187,16 @@ func GenerateBufGenYaml(dir string, plugins []BufGenPlugin, goPackagePrefix stri
 		}
 	}
 
+	resolvedPlugins := make([]BufGenPlugin, len(plugins))
 	for i, plugin := range plugins {
 		opts := plugin.Opts
 		if plugin.Opt != "" && len(opts) == 0 {
 			opts = []string{plugin.Opt}
 		}
-		plugins[i].Opts = opts
+		plugin.Opts = opts
+		resolvedPlugins[i] = plugin
 	}
-	conf.Plugins = plugins
+	conf.Plugins = resolvedPlugins
 
 	out, err := yaml.MarshalWithOptions(&conf, yaml.Indent(2), yaml.IndentSequence(true))
 	if err != nil {
