@@ -1,5 +1,11 @@
 # hasir-api
 
+## 1.4.1
+
+### Patch Changes
+
+- 7271b59: Stable readable organization and repository addresses across dashboard links, routes, Git remotes and API responses, with UUID compatibility.
+
 ## 1.4.0
 
 ### Minor Changes
