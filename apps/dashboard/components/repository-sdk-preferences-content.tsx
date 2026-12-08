@@ -16,10 +16,10 @@ import {
 import { useContext, useEffect, useMemo, useState } from "react"
 import { Skeleton } from "@hasir/ui/components/skeleton"
 import { useQuery } from "@connectrpc/connect-query"
-import { AlertTriangle, Wrench } from "lucide-react"
 import { Switch } from "@hasir/ui/components/switch"
 import { Button } from "@hasir/ui/components/button"
 import { Label } from "@hasir/ui/components/label"
+import { Info, Wrench } from "lucide-react"
 import { toast } from "sonner"
 
 import { SdkInstallGuideDialog } from "@/components/sdk-install-guide-dialog"
@@ -206,7 +206,7 @@ export default function RepositorySdkPreferencesContent() {
     throw new Error("SdkPreferencesPage must be used within RepositoryLayout")
   }
 
-  const { repository, isLoading, error } = context
+  const { repository, isLoading, error, refetch } = context
   const isManagedByBuf = repository?.managedByBuf ?? false
 
   const { data: recentCommit } = useQuery(
@@ -217,26 +217,37 @@ export default function RepositorySdkPreferencesContent() {
 
   const commitHash = recentCommit?.id ?? "latest"
 
-  const serverConfig = useMemo(() => {
-    if (repository?.sdkPreferences !== undefined) {
-      return mapSdkPreferencesToConfig(repository.sdkPreferences)
+  const serverState = useMemo(() => {
+    const prefs = repository?.sdkPreferences ?? []
+    return {
+      config: mapSdkPreferencesToConfig(prefs),
+      isConfigured: prefs.length > 0,
     }
-    return getInitialConfig()
   }, [repository])
 
-  const [config, setConfig] = useState<SdkConfig>(serverConfig)
-  const [prevServerConfig, setPrevServerConfig] = useState(serverConfig)
+  const [baselineConfig, setBaselineConfig] = useState<SdkConfig>(
+    serverState.config
+  )
+  const [config, setConfig] = useState<SdkConfig>(serverState.config)
+  const [hasConfiguredPreferences, setHasConfiguredPreferences] = useState(
+    serverState.isConfigured
+  )
+  const [prevServerState, setPrevServerState] = useState(serverState)
   const [isSaving, setIsSaving] = useState(false)
 
-  if (!isSaving && serverConfig !== prevServerConfig) {
-    setPrevServerConfig(serverConfig)
-    setConfig(serverConfig)
+  if (!isSaving && serverState !== prevServerState) {
+    setPrevServerState(serverState)
+    setBaselineConfig(serverState.config)
+    setConfig(serverState.config)
+    setHasConfiguredPreferences(serverState.isConfigured)
   }
 
   const hasChanges = useMemo(
-    () => !configsAreEqual(config, serverConfig),
-    [config, serverConfig]
+    () => !configsAreEqual(config, baselineConfig),
+    [config, baselineConfig]
   )
+
+  const canSave = hasChanges || (isManagedByBuf && !hasConfiguredPreferences)
 
   useEffect(() => {
     if (error && !repository) {
@@ -299,7 +310,15 @@ export default function RepositorySdkPreferencesContent() {
         sdkPreferences,
       })
 
-      setConfig(serverConfig)
+      const savedConfig = mapSdkPreferencesToConfig(sdkPreferences)
+      setBaselineConfig(savedConfig)
+      setConfig(savedConfig)
+      setHasConfiguredPreferences(true)
+      try {
+        await refetch?.()
+      } catch {
+        // Preferences are saved; keep local state if background refetch fails.
+      }
       toast.success("SDK preferences saved successfully")
     } catch {
       toast.error("Failed to save SDK preferences")
@@ -309,7 +328,7 @@ export default function RepositorySdkPreferencesContent() {
   }
 
   const handleReset = () => {
-    setConfig(serverConfig)
+    setConfig(baselineConfig)
   }
 
   const isSubmitting = isLoading || isSaving
@@ -362,11 +381,15 @@ export default function RepositorySdkPreferencesContent() {
 
       {isManagedByBuf && (
         <Alert role="alert">
-          <AlertTriangle className="size-4" />
+          <Info className="size-4" />
           <AlertTitle>Managed by Buf</AlertTitle>
           <AlertDescription>
-            This repository is configured to use the Buf CLI toolchain for SDK
-            generation. Configure which SDKs to generate below.
+            Buf only controls how SDKs are generated (using the Buf CLI
+            toolchain instead of protoc). SDK preferences are managed by Hasir
+            below, independent of your repository&apos;s{" "}
+            <code>buf.gen.yaml</code>.
+            {!hasConfiguredPreferences &&
+              " Until you save preferences here, Hasir falls back to auto-detecting SDKs from buf.gen.yaml."}
           </AlertDescription>
         </Alert>
       )}
@@ -422,7 +445,7 @@ export default function RepositorySdkPreferencesContent() {
         <Button
           type="button"
           onClick={handleSave}
-          disabled={!hasChanges || isSaving}
+          disabled={!canSave || isSaving}
           isLoading={isSaving}
         >
           Save Configuration
