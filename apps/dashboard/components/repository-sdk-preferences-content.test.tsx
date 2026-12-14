@@ -378,7 +378,7 @@ describe("RepositorySdkPreferencesContent", () => {
       error: null,
     };
 
-    it("shows the managed by Buf alert banner", () => {
+    it("shows the managed by Buf alert banner with fallback note when unconfigured", () => {
       render(
         <RepositoryContext.Provider value={managedContextValue}>
           <RepositorySdkPreferencesContent />
@@ -390,9 +390,176 @@ describe("RepositorySdkPreferencesContent", () => {
       expect(screen.getByText("Managed by Buf")).toBeInTheDocument();
       expect(
         screen.getByText(
-          /this repository is configured to use the buf cli toolchain for sdk generation/i
+          /buf only controls how sdks are generated/i
         )
       ).toBeInTheDocument();
+      expect(
+        screen.getByText(/sdk preferences are managed by hasir below/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /until you save preferences here, hasir falls back to auto-detecting sdks from buf\.gen\.yaml/i
+        )
+      ).toBeInTheDocument();
+    });
+
+    it("hides the fallback note once preferences are configured (even when all disabled)", () => {
+      const managedAllDisabled: Repository = {
+        ...mockRepository,
+        managedByBuf: true,
+        sdkPreferences: [
+          { sdk: SDK.SDK_GO_PROTOBUF, status: false },
+          { sdk: SDK.SDK_JS_BUFBUILD_ES, status: false },
+        ],
+      } as Repository;
+
+      render(
+        <RepositoryContext.Provider
+          value={{
+            repository: managedAllDisabled,
+            isLoading: false,
+            error: null,
+          }}
+        >
+          <RepositorySdkPreferencesContent />
+        </RepositoryContext.Provider>,
+        { wrapper }
+      );
+
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(
+        screen.queryByText(/hasir falls back to auto-detecting sdks/i)
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /save configuration/i })
+      ).toBeDisabled();
+    });
+
+    it("allows explicitly saving all-disabled preferences on an unconfigured Buf-managed repo", async () => {
+      const user = userEvent.setup();
+      const refetch = vi.fn().mockResolvedValue({});
+
+      render(
+        <RepositoryContext.Provider value={{ ...managedContextValue, refetch }}>
+          <RepositorySdkPreferencesContent />
+        </RepositoryContext.Provider>,
+        { wrapper }
+      );
+
+      const saveButton = screen.getByRole("button", {
+        name: /save configuration/i,
+      });
+      expect(saveButton).not.toBeDisabled();
+
+      await user.click(saveButton);
+
+      expect(mockUpdateSdkPreferences).toHaveBeenCalledTimes(1);
+      const payload = mockUpdateSdkPreferences.mock.calls[0]?.[0] as {
+        id: string;
+        sdkPreferences: Array<{ sdk: SDK; status: boolean }>;
+      };
+      expect(payload.id).toBe("repo-123");
+      expect(payload.sdkPreferences.length).toBeGreaterThan(0);
+      expect(payload.sdkPreferences.every((pref) => pref.status === false)).toBe(
+        true
+      );
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(saveButton).toBeDisabled();
+      expect(
+        screen.queryByText(/hasir falls back to auto-detecting sdks/i)
+      ).not.toBeInTheDocument();
+    });
+
+    it("persists selected SDKs and keeps toggles checked after saving", async () => {
+      const user = userEvent.setup();
+      const refetch = vi.fn().mockResolvedValue({});
+
+      render(
+        <RepositoryContext.Provider value={{ ...managedContextValue, refetch }}>
+          <RepositorySdkPreferencesContent />
+        </RepositoryContext.Provider>,
+        { wrapper }
+      );
+
+      const switches = screen.getAllByRole("switch");
+      const goSwitch = switches[0]!;
+      await user.click(goSwitch);
+
+      const grpcSwitch = screen.getByRole("switch", { name: "gRPC" });
+      await user.click(grpcSwitch);
+
+      const saveButton = screen.getByRole("button", {
+        name: /save configuration/i,
+      });
+      await user.click(saveButton);
+
+      expect(mockUpdateSdkPreferences).toHaveBeenCalledTimes(1);
+      const payload = mockUpdateSdkPreferences.mock.calls[0]?.[0] as {
+        id: string;
+        sdkPreferences: Array<{ sdk: SDK; status: boolean }>;
+      };
+      expect(payload.sdkPreferences).toContainEqual({
+        sdk: SDK.SDK_GO_GRPC,
+        status: true,
+      });
+      expect(payload.sdkPreferences).toContainEqual({
+        sdk: SDK.SDK_GO_PROTOBUF,
+        status: false,
+      });
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(goSwitch).toBeChecked();
+      expect(grpcSwitch).toBeChecked();
+      expect(saveButton).toBeDisabled();
+    });
+
+    it("persists all-disabled state when turning off previously enabled SDKs", async () => {
+      const user = userEvent.setup();
+      const refetch = vi.fn().mockResolvedValue({});
+      const managedWithPreferences: Repository = {
+        ...mockRepository,
+        managedByBuf: true,
+        sdkPreferences: [{ sdk: SDK.SDK_GO_PROTOBUF, status: true }],
+      } as Repository;
+
+      render(
+        <RepositoryContext.Provider
+          value={{
+            repository: managedWithPreferences,
+            isLoading: false,
+            error: null,
+            refetch,
+          }}
+        >
+          <RepositorySdkPreferencesContent />
+        </RepositoryContext.Provider>,
+        { wrapper }
+      );
+
+      const switches = screen.getAllByRole("switch");
+      const goSwitch = switches[0]!;
+      expect(goSwitch).toBeChecked();
+
+      await user.click(goSwitch);
+      expect(goSwitch).not.toBeChecked();
+
+      const saveButton = screen.getByRole("button", {
+        name: /save configuration/i,
+      });
+      expect(saveButton).not.toBeDisabled();
+
+      await user.click(saveButton);
+
+      expect(mockUpdateSdkPreferences).toHaveBeenCalledTimes(1);
+      const payload = mockUpdateSdkPreferences.mock.calls[0]?.[0] as {
+        id: string;
+        sdkPreferences: Array<{ sdk: SDK; status: boolean }>;
+      };
+      expect(payload.sdkPreferences.every((pref) => pref.status === false)).toBe(
+        true
+      );
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(goSwitch).not.toBeChecked();
+      expect(saveButton).toBeDisabled();
     });
 
     it("allows language toggle switches to be interactive", async () => {

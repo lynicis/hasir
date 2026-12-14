@@ -148,6 +148,45 @@ import "google/protobuf/timestamp.proto";
 	assert.Contains(t, string(bufYaml), "buf.build/protocolbuffers/wellknowntypes")
 }
 
+func TestBufGenerator_Generate_IndependentOfRepoBufGenYaml(t *testing.T) {
+	ctx := context.Background()
+	mockRunner := NewMockCommandRunner()
+	g := NewBufGoGrpcGenerator(mockRunner)
+
+	tmpDir := t.TempDir()
+	repoBufGen := `version: v2
+plugins:
+  - remote: buf.build/bufbuild/es
+    out: gen/js
+`
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "user.proto"), []byte("syntax = \"proto3\";\npackage user.v1;\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "buf.yaml"), []byte("version: v2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "buf.lock"), []byte("version: v2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "buf.gen.yaml"), []byte(repoBufGen), 0o644))
+
+	outputDir := t.TempDir()
+	_, err := g.Generate(ctx, GeneratorInput{
+		RepoPath:   tmpDir,
+		OutputPath: outputDir,
+		ProtoFiles: []string{"user.proto"},
+	})
+	require.NoError(t, err)
+
+	require.Len(t, mockRunner.Calls, 1)
+	assert.Equal(t, "buf", mockRunner.Calls[0].Name)
+	assert.Equal(t, []string{"generate", "--template", filepath.Join(tmpDir, BufGenTemplateName)}, mockRunner.Calls[0].Args)
+
+	hasirTemplate, err := os.ReadFile(filepath.Join(tmpDir, BufGenTemplateName))
+	require.NoError(t, err)
+	assert.Contains(t, string(hasirTemplate), "buf.build/protocolbuffers/go")
+	assert.Contains(t, string(hasirTemplate), "buf.build/grpc/go")
+	assert.NotContains(t, string(hasirTemplate), "buf.build/bufbuild/es")
+
+	gotRepoBufGen, err := os.ReadFile(filepath.Join(tmpDir, "buf.gen.yaml"))
+	require.NoError(t, err)
+	assert.Equal(t, repoBufGen, string(gotRepoBufGen))
+}
+
 func TestBufGoProtobufGenerator(t *testing.T) {
 	g := NewBufGoProtobufGenerator(NewMockCommandRunner())
 	assert.Equal(t, SdkGoProtobuf, g.SDK())
