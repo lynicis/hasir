@@ -43,6 +43,10 @@ spec:
             - name: ssh
               containerPort: 2222
               protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
           envFrom:
             - configMapRef:
                 name: '{{ include "hasir.fullname" . }}-config'
