@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"connectrpc.com/validate"
 	"github.com/go-git/go-git/v5"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
@@ -74,6 +75,65 @@ func TestHandler_RegisterRoutes(t *testing.T) {
 		assert.Equal(t, "/"+registryv1connect.RegistryServiceName+"/", path)
 		require.NotNil(t, httpHandler)
 	})
+}
+
+func TestHandler_CachedPackages(t *testing.T) {
+	ctx := t.Context()
+	svc := NewMockService(gomock.NewController(t))
+	_, handler := NewHandler(svc, nil, validate.NewInterceptor()).RegisterRoutes()
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	client := registryv1connect.NewRegistryServiceClient(server.Client(), server.URL)
+	const repoID = "5234c3a9-4716-4cc1-86ac-399b678dc896"
+	const packageID = "362b7ef7-9efe-44c6-a3fb-b9c9a087b093"
+	pkg := &registryv1.CachedPackage{Id: packageID, RepositoryId: repoID, ModuleName: "buf.build/example/test", Ref: "main",
+		Source: registryv1.CachedPackageSource_CACHED_PACKAGE_SOURCE_MANUAL, Status: registryv1.CachedPackageStatus_CACHED_PACKAGE_STATUS_CACHED}
+	list := connect.NewRequest(&registryv1.GetRepositoryCachedPackagesRequest{RepositoryId: repoID})
+	add := connect.NewRequest(&registryv1.CacheRepositoryPackageRequest{RepositoryId: repoID, ModuleName: pkg.ModuleName, Ref: pkg.Ref})
+	refresh := connect.NewRequest(&registryv1.RefreshRepositoryCachedPackageRequest{RepositoryId: repoID, PackageId: packageID})
+	remove := connect.NewRequest(&registryv1.DeleteRepositoryCachedPackageRequest{RepositoryId: repoID, PackageId: packageID})
+
+	svc.EXPECT().GetRepositoryCachedPackages(gomock.Any(), gomock.Any()).Return(
+		&registryv1.GetRepositoryCachedPackagesResponse{Packages: []*registryv1.CachedPackage{pkg}}, nil)
+	svc.EXPECT().CacheRepositoryPackage(gomock.Any(), gomock.Any()).Return(pkg, nil)
+	svc.EXPECT().RefreshRepositoryCachedPackage(gomock.Any(), gomock.Any()).Return(pkg, nil)
+	svc.EXPECT().DeleteRepositoryCachedPackage(gomock.Any(), gomock.Any()).Return(nil)
+	listed, err := client.GetRepositoryCachedPackages(ctx, list)
+	require.NoError(t, err)
+	require.Len(t, listed.Msg.Packages, 1)
+	assert.Equal(t, packageID, listed.Msg.Packages[0].Id)
+	added, err := client.CacheRepositoryPackage(ctx, add)
+	require.NoError(t, err)
+	assert.Equal(t, pkg.ModuleName, added.Msg.ModuleName)
+	refreshed, err := client.RefreshRepositoryCachedPackage(ctx, refresh)
+	require.NoError(t, err)
+	assert.Equal(t, packageID, refreshed.Msg.Id)
+	_, err = client.DeleteRepositoryCachedPackage(ctx, remove)
+	require.NoError(t, err)
+
+	denied := connect.NewError(connect.CodePermissionDenied, errors.New("denied"))
+	svc.EXPECT().GetRepositoryCachedPackages(gomock.Any(), gomock.Any()).Return(nil, denied)
+	svc.EXPECT().CacheRepositoryPackage(gomock.Any(), gomock.Any()).Return(nil, denied)
+	svc.EXPECT().RefreshRepositoryCachedPackage(gomock.Any(), gomock.Any()).Return(nil, denied)
+	svc.EXPECT().DeleteRepositoryCachedPackage(gomock.Any(), gomock.Any()).Return(denied)
+	_, err = client.GetRepositoryCachedPackages(ctx, list)
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	_, err = client.CacheRepositoryPackage(ctx, add)
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	_, err = client.RefreshRepositoryCachedPackage(ctx, refresh)
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	_, err = client.DeleteRepositoryCachedPackage(ctx, remove)
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+	for _, bad := range []*registryv1.CacheRepositoryPackageRequest{
+		{RepositoryId: repoID, ModuleName: "buf.build/../test"},
+		{RepositoryId: repoID, ModuleName: "other.example/org/test"},
+		{RepositoryId: repoID, ModuleName: pkg.ModuleName, Ref: "bad\nref"},
+		{ModuleName: pkg.ModuleName},
+	} {
+		_, err = client.CacheRepositoryPackage(ctx, connect.NewRequest(bad))
+		assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	}
 }
 
 func TestHandler_CreateRepository(t *testing.T) {

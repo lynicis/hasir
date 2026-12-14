@@ -21,7 +21,8 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "deploy/*"
+    "deploy/*",
+    "deploy/helm/charts/hasir"
   ],
   "scripts": {
     "build": "turbo run build",
@@ -67,9 +68,10 @@
     "@hono/node-server": ">=2.0.5",
     "fast-uri": ">=3.1.4",
     "fflate": ">=0.7.5",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.10",
     "next": "16.4.6",
     "sharp": ">=0.35.0",
+    "ws": "^8.23.0",
     "zod": "^4.6.7"
   },
   "trustedDependencies": [

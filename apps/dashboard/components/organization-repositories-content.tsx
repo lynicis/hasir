@@ -14,10 +14,10 @@ import { RepositoryDialogForm } from "@/components/repository-dialog-form"
 import { RepositoriesList } from "@/components/repositories-list"
 import { reverseVisibilityMapper } from "@/lib/visibility-mapper"
 import { useRegistryStore } from "@/stores/registry-store"
+import { useOrganizationId } from "@/lib/resource-address"
 import { customRetry } from "@/lib/query-retry"
 import { isNotFoundError } from "@/lib/utils"
 import { useClient } from "@/lib/use-client"
-import { useOrganizationId } from "@/lib/resource-address"
 
 const PAGE_SIZE = 10
 

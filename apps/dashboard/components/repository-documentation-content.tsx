@@ -17,8 +17,8 @@ import { useContext } from "react"
 import { MarkdownRenderer } from "@/components/markdown-renderer"
 import { RepositoryContext } from "@/lib/repository-context"
 import { useDocumentation } from "@/lib/use-documentation"
-import { customRetry } from "@/lib/query-retry"
 import { useRepositoryId } from "@/lib/resource-address"
+import { customRetry } from "@/lib/query-retry"
 
 function DocumentationSkeleton() {
   return (

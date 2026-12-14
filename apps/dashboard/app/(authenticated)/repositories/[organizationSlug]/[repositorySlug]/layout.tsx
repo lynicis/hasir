@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation"
 
-import { RepositoryShell } from "@/components/repository-shell"
 import { resolveRepositoryAddress } from "@/lib/resolve-address"
 import { ResourceAddressProvider } from "@/lib/resource-address"
+import { RepositoryShell } from "@/components/repository-shell"
 
 export default async function ReadableRepositoryLayout({
   children,

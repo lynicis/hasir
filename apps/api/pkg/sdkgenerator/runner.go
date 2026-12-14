@@ -7,10 +7,29 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 )
 
 type StreamRunner interface {
 	Stream(ctx context.Context, name string, args []string, workDir string, stdin io.Reader, stdout, stderr io.Writer) error
+}
+
+type commandEnvKey struct{}
+
+// WithEnv scopes KEY=value overrides to the commands run with the returned context.
+func WithEnv(ctx context.Context, env ...string) context.Context {
+	current, _ := ctx.Value(commandEnvKey{}).([]string)
+	return context.WithValue(ctx, commandEnvKey{}, slices.Concat(current, env))
+}
+
+func command(ctx context.Context, name string, args []string, workDir string) *exec.Cmd {
+	// #nosec G204 -- name and args are validated by the caller
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = workDir
+	if env, ok := ctx.Value(commandEnvKey{}).([]string); ok {
+		cmd.Env = append(cmd.Environ(), env...)
+	}
+	return cmd
 }
 
 type DefaultCommandRunner struct{}
@@ -20,9 +39,7 @@ func NewDefaultCommandRunner() *DefaultCommandRunner {
 }
 
 func (r *DefaultCommandRunner) Run(ctx context.Context, name string, args []string, workDir string) ([]byte, error) {
-	// #nosec G204 -- name and args are validated by the caller
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = workDir
+	cmd := command(ctx, name, args, workDir)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -36,17 +53,13 @@ func (r *DefaultCommandRunner) Run(ctx context.Context, name string, args []stri
 }
 
 func (r *DefaultCommandRunner) RunCombined(ctx context.Context, name string, args []string, workDir string) ([]byte, error) {
-	// #nosec G204 -- name and args are validated by the caller
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = workDir
+	cmd := command(ctx, name, args, workDir)
 
 	return cmd.CombinedOutput()
 }
 
 func (r *DefaultCommandRunner) Stream(ctx context.Context, name string, args []string, workDir string, stdin io.Reader, stdout, stderr io.Writer) error {
-	// #nosec G204 -- command name and args are validated by the caller
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = workDir
+	cmd := command(ctx, name, args, workDir)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
 	return cmd.Run()
 }
@@ -60,13 +73,8 @@ func (r *DefaultCommandRunner) Pipe(
 	dstArgs []string,
 	dstDir string,
 ) error {
-	// #nosec G204 -- command names and args are validated by the caller
-	srcCmd := exec.CommandContext(ctx, srcName, srcArgs...)
-	srcCmd.Dir = srcDir
-
-	// #nosec G204 -- command names and args are validated by the caller
-	dstCmd := exec.CommandContext(ctx, dstName, dstArgs...)
-	dstCmd.Dir = dstDir
+	srcCmd := command(ctx, srcName, srcArgs, srcDir)
+	dstCmd := command(ctx, dstName, dstArgs, dstDir)
 
 	pr, pw, err := os.Pipe()
 	if err != nil {

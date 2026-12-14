@@ -228,7 +228,7 @@ func (s *service) TriggerSdkGeneration(ctx context.Context, repositoryId, commit
 		zap.L().Info("no SDK preferences enabled for repository, skipping SDK generation",
 			zap.String("repositoryId", repositoryId),
 			zap.String("commitHash", commitHash))
-		s.triggerAsyncDocumentation(repositoryId, commitHash, repo.OrganizationId)
+		s.triggerAsyncDocumentation(repo, commitHash)
 		return nil
 	}
 
@@ -244,7 +244,8 @@ func (s *service) TriggerSdkGeneration(ctx context.Context, repositoryId, commit
 	return nil
 }
 
-func (s *service) triggerAsyncDocumentation(repositoryId, commitHash, organizationId string) {
+func (s *service) triggerAsyncDocumentation(repo *RepositoryDTO, commitHash string) {
+	repositoryId := repo.Id
 	// Trigger documentation generation asynchronously to not block the git client
 	// #nosec G118 -- background goroutine needs to outlive the request context
 	go func() {
@@ -265,7 +266,7 @@ func (s *service) triggerAsyncDocumentation(repositoryId, commitHash, organizati
 			}
 		}()
 
-		if err := s.GenerateDocumentation(bgCtx, repositoryId, commitHash, workDir, organizationId); err != nil {
+		if err := s.GenerateDocumentation(bgCtx, repo, commitHash, workDir); err != nil {
 			zap.L().Error("failed to generate documentation for repo",
 				zap.String("repositoryId", repositoryId),
 				zap.String("commitHash", commitHash),
@@ -392,7 +393,10 @@ func (s *service) GenerateSDK(ctx context.Context, repositoryId, commitHash stri
 		goPackagePrefix = fmt.Sprintf("%s/sdk/%s/%s/%s/%s", moduleBasePath, repo.OrganizationId, repositoryId, commitHash, sdkDirName)
 	}
 
-	output, err := sdkgenerator.GenerateFromRepo(ctx, generator, workDir, outputPath, goPackagePrefix)
+	output, err := sdkgenerator.GenerateFromRepo(ctx, generator, sdkgenerator.GeneratorInput{
+		RepoPath: workDir, OutputPath: outputPath, GoPackagePrefix: goPackagePrefix,
+		Cache: s.bufCache, ManagedByBuf: repo.ManagedByBuf, OrganizationId: repo.OrganizationId, RepositoryId: repositoryId,
+	})
 	if err != nil {
 		zap.L().Error("SDK generation failed",
 			zap.String("sdk", string(sdk)),
@@ -417,7 +421,7 @@ func (s *service) GenerateSDK(ctx context.Context, repositoryId, commitHash stri
 			zap.Error(err))
 	}
 
-	if err := s.GenerateDocumentation(ctx, repositoryId, commitHash, workDir, repo.OrganizationId); err != nil {
+	if err := s.GenerateDocumentation(ctx, repo, commitHash, workDir); err != nil {
 		zap.L().Warn("documentation generation failed, but SDK generation succeeded",
 			zap.Error(err))
 	}
@@ -425,8 +429,9 @@ func (s *service) GenerateSDK(ctx context.Context, repositoryId, commitHash stri
 	return nil
 }
 
-func (s *service) GenerateDocumentation(ctx context.Context, repositoryId, commitHash, repoPath, organizationId string) error {
-	outputPath := filepath.Join(s.sdkPath, organizationId, repositoryId, commitHash, "docs")
+func (s *service) GenerateDocumentation(ctx context.Context, repo *RepositoryDTO, commitHash, repoPath string) error {
+	repositoryId := repo.Id
+	outputPath := filepath.Join(s.sdkPath, repo.OrganizationId, repositoryId, commitHash, "docs")
 	indexPath := filepath.Join(outputPath, "index.md")
 	if info, err := os.Stat(indexPath); err == nil && info.Size() > 0 {
 		zap.L().Debug("documentation already generated for commit, skipping",
@@ -436,7 +441,10 @@ func (s *service) GenerateDocumentation(ctx context.Context, repositoryId, commi
 		return nil
 	}
 
-	if _, err := sdkgenerator.GenerateFromRepo(ctx, s.docGenerator, repoPath, outputPath, ""); err != nil {
+	if _, err := sdkgenerator.GenerateFromRepo(ctx, s.docGenerator, sdkgenerator.GeneratorInput{
+		RepoPath: repoPath, OutputPath: outputPath, Cache: s.bufCache,
+		ManagedByBuf: repo.ManagedByBuf, OrganizationId: repo.OrganizationId, RepositoryId: repositoryId,
+	}); err != nil {
 		zap.L().Error("documentation generation failed",
 			zap.String("repositoryId", repositoryId),
 			zap.String("commitHash", commitHash),

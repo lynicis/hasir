@@ -162,6 +162,110 @@ func (NodeType) EnumDescriptor() ([]byte, []int) {
 	return file_registry_v1_registry_proto_rawDescGZIP(), []int{1}
 }
 
+type CachedPackageSource int32
+
+const (
+	CachedPackageSource_CACHED_PACKAGE_SOURCE_UNSPECIFIED CachedPackageSource = 0
+	CachedPackageSource_CACHED_PACKAGE_SOURCE_AUTO        CachedPackageSource = 1
+	CachedPackageSource_CACHED_PACKAGE_SOURCE_MANUAL      CachedPackageSource = 2
+	CachedPackageSource_CACHED_PACKAGE_SOURCE_SEEDED      CachedPackageSource = 3
+)
+
+// Enum value maps for CachedPackageSource.
+var (
+	CachedPackageSource_name = map[int32]string{
+		0: "CACHED_PACKAGE_SOURCE_UNSPECIFIED",
+		1: "CACHED_PACKAGE_SOURCE_AUTO",
+		2: "CACHED_PACKAGE_SOURCE_MANUAL",
+		3: "CACHED_PACKAGE_SOURCE_SEEDED",
+	}
+	CachedPackageSource_value = map[string]int32{
+		"CACHED_PACKAGE_SOURCE_UNSPECIFIED": 0,
+		"CACHED_PACKAGE_SOURCE_AUTO":        1,
+		"CACHED_PACKAGE_SOURCE_MANUAL":      2,
+		"CACHED_PACKAGE_SOURCE_SEEDED":      3,
+	}
+)
+
+func (x CachedPackageSource) Enum() *CachedPackageSource {
+	p := new(CachedPackageSource)
+	*p = x
+	return p
+}
+
+func (x CachedPackageSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CachedPackageSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_registry_v1_registry_proto_enumTypes[2].Descriptor()
+}
+
+func (CachedPackageSource) Type() protoreflect.EnumType {
+	return &file_registry_v1_registry_proto_enumTypes[2]
+}
+
+func (x CachedPackageSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CachedPackageSource.Descriptor instead.
+func (CachedPackageSource) EnumDescriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{2}
+}
+
+type CachedPackageStatus int32
+
+const (
+	CachedPackageStatus_CACHED_PACKAGE_STATUS_UNSPECIFIED CachedPackageStatus = 0
+	CachedPackageStatus_CACHED_PACKAGE_STATUS_CACHED      CachedPackageStatus = 1
+	CachedPackageStatus_CACHED_PACKAGE_STATUS_SYNCING     CachedPackageStatus = 2
+	CachedPackageStatus_CACHED_PACKAGE_STATUS_FAILED      CachedPackageStatus = 3
+)
+
+// Enum value maps for CachedPackageStatus.
+var (
+	CachedPackageStatus_name = map[int32]string{
+		0: "CACHED_PACKAGE_STATUS_UNSPECIFIED",
+		1: "CACHED_PACKAGE_STATUS_CACHED",
+		2: "CACHED_PACKAGE_STATUS_SYNCING",
+		3: "CACHED_PACKAGE_STATUS_FAILED",
+	}
+	CachedPackageStatus_value = map[string]int32{
+		"CACHED_PACKAGE_STATUS_UNSPECIFIED": 0,
+		"CACHED_PACKAGE_STATUS_CACHED":      1,
+		"CACHED_PACKAGE_STATUS_SYNCING":     2,
+		"CACHED_PACKAGE_STATUS_FAILED":      3,
+	}
+)
+
+func (x CachedPackageStatus) Enum() *CachedPackageStatus {
+	p := new(CachedPackageStatus)
+	*p = x
+	return p
+}
+
+func (x CachedPackageStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CachedPackageStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_registry_v1_registry_proto_enumTypes[3].Descriptor()
+}
+
+func (CachedPackageStatus) Type() protoreflect.EnumType {
+	return &file_registry_v1_registry_proto_enumTypes[3]
+}
+
+func (x CachedPackageStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CachedPackageStatus.Descriptor instead.
+func (CachedPackageStatus) EnumDescriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{3}
+}
+
 type SdkPreference struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sdk           SDK                    `protobuf:"varint,1,opt,name=sdk,proto3,enum=registry.v1.SDK" json:"sdk,omitempty"`
@@ -1202,6 +1306,443 @@ func (x *GetFilePreviewResponse) GetSize() int64 {
 	return 0
 }
 
+type CachedPackageDependency struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Commit        string                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	Digest        string                 `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CachedPackageDependency) Reset() {
+	*x = CachedPackageDependency{}
+	mi := &file_registry_v1_registry_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CachedPackageDependency) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CachedPackageDependency) ProtoMessage() {}
+
+func (x *CachedPackageDependency) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CachedPackageDependency.ProtoReflect.Descriptor instead.
+func (*CachedPackageDependency) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CachedPackageDependency) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CachedPackageDependency) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *CachedPackageDependency) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+type CachedPackage struct {
+	state          protoimpl.MessageState     `protogen:"open.v1"`
+	Id             string                     `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	RepositoryId   string                     `protobuf:"bytes,2,opt,name=repository_id,json=repositoryId,proto3" json:"repository_id,omitempty"`
+	ModuleName     string                     `protobuf:"bytes,3,opt,name=module_name,json=moduleName,proto3" json:"module_name,omitempty"`
+	Ref            string                     `protobuf:"bytes,4,opt,name=ref,proto3" json:"ref,omitempty"`
+	Commit         string                     `protobuf:"bytes,5,opt,name=commit,proto3" json:"commit,omitempty"`
+	Digest         string                     `protobuf:"bytes,6,opt,name=digest,proto3" json:"digest,omitempty"`
+	TransitiveDeps []*CachedPackageDependency `protobuf:"bytes,7,rep,name=transitive_deps,json=transitiveDeps,proto3" json:"transitive_deps,omitempty"`
+	Source         CachedPackageSource        `protobuf:"varint,8,opt,name=source,proto3,enum=registry.v1.CachedPackageSource" json:"source,omitempty"`
+	Status         CachedPackageStatus        `protobuf:"varint,9,opt,name=status,proto3,enum=registry.v1.CachedPackageStatus" json:"status,omitempty"`
+	ErrorMessage   *string                    `protobuf:"bytes,10,opt,name=error_message,json=errorMessage,proto3,oneof" json:"error_message,omitempty"`
+	LastSyncedAt   *timestamppb.Timestamp     `protobuf:"bytes,11,opt,name=last_synced_at,json=lastSyncedAt,proto3" json:"last_synced_at,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CachedPackage) Reset() {
+	*x = CachedPackage{}
+	mi := &file_registry_v1_registry_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CachedPackage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CachedPackage) ProtoMessage() {}
+
+func (x *CachedPackage) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CachedPackage.ProtoReflect.Descriptor instead.
+func (*CachedPackage) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CachedPackage) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetRepositoryId() string {
+	if x != nil {
+		return x.RepositoryId
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetModuleName() string {
+	if x != nil {
+		return x.ModuleName
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetTransitiveDeps() []*CachedPackageDependency {
+	if x != nil {
+		return x.TransitiveDeps
+	}
+	return nil
+}
+
+func (x *CachedPackage) GetSource() CachedPackageSource {
+	if x != nil {
+		return x.Source
+	}
+	return CachedPackageSource_CACHED_PACKAGE_SOURCE_UNSPECIFIED
+}
+
+func (x *CachedPackage) GetStatus() CachedPackageStatus {
+	if x != nil {
+		return x.Status
+	}
+	return CachedPackageStatus_CACHED_PACKAGE_STATUS_UNSPECIFIED
+}
+
+func (x *CachedPackage) GetErrorMessage() string {
+	if x != nil && x.ErrorMessage != nil {
+		return *x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *CachedPackage) GetLastSyncedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSyncedAt
+	}
+	return nil
+}
+
+type GetRepositoryCachedPackagesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RepositoryId  string                 `protobuf:"bytes,1,opt,name=repository_id,json=repositoryId,proto3" json:"repository_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRepositoryCachedPackagesRequest) Reset() {
+	*x = GetRepositoryCachedPackagesRequest{}
+	mi := &file_registry_v1_registry_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRepositoryCachedPackagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRepositoryCachedPackagesRequest) ProtoMessage() {}
+
+func (x *GetRepositoryCachedPackagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRepositoryCachedPackagesRequest.ProtoReflect.Descriptor instead.
+func (*GetRepositoryCachedPackagesRequest) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetRepositoryCachedPackagesRequest) GetRepositoryId() string {
+	if x != nil {
+		return x.RepositoryId
+	}
+	return ""
+}
+
+type GetRepositoryCachedPackagesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Packages      []*CachedPackage       `protobuf:"bytes,1,rep,name=packages,proto3" json:"packages,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRepositoryCachedPackagesResponse) Reset() {
+	*x = GetRepositoryCachedPackagesResponse{}
+	mi := &file_registry_v1_registry_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRepositoryCachedPackagesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRepositoryCachedPackagesResponse) ProtoMessage() {}
+
+func (x *GetRepositoryCachedPackagesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRepositoryCachedPackagesResponse.ProtoReflect.Descriptor instead.
+func (*GetRepositoryCachedPackagesResponse) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetRepositoryCachedPackagesResponse) GetPackages() []*CachedPackage {
+	if x != nil {
+		return x.Packages
+	}
+	return nil
+}
+
+type CacheRepositoryPackageRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	RepositoryId string                 `protobuf:"bytes,1,opt,name=repository_id,json=repositoryId,proto3" json:"repository_id,omitempty"`
+	ModuleName   string                 `protobuf:"bytes,2,opt,name=module_name,json=moduleName,proto3" json:"module_name,omitempty"`
+	// Empty selects the module's default label.
+	Ref           string `protobuf:"bytes,3,opt,name=ref,proto3" json:"ref,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CacheRepositoryPackageRequest) Reset() {
+	*x = CacheRepositoryPackageRequest{}
+	mi := &file_registry_v1_registry_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CacheRepositoryPackageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CacheRepositoryPackageRequest) ProtoMessage() {}
+
+func (x *CacheRepositoryPackageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CacheRepositoryPackageRequest.ProtoReflect.Descriptor instead.
+func (*CacheRepositoryPackageRequest) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *CacheRepositoryPackageRequest) GetRepositoryId() string {
+	if x != nil {
+		return x.RepositoryId
+	}
+	return ""
+}
+
+func (x *CacheRepositoryPackageRequest) GetModuleName() string {
+	if x != nil {
+		return x.ModuleName
+	}
+	return ""
+}
+
+func (x *CacheRepositoryPackageRequest) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
+type RefreshRepositoryCachedPackageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RepositoryId  string                 `protobuf:"bytes,1,opt,name=repository_id,json=repositoryId,proto3" json:"repository_id,omitempty"`
+	PackageId     string                 `protobuf:"bytes,2,opt,name=package_id,json=packageId,proto3" json:"package_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshRepositoryCachedPackageRequest) Reset() {
+	*x = RefreshRepositoryCachedPackageRequest{}
+	mi := &file_registry_v1_registry_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshRepositoryCachedPackageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshRepositoryCachedPackageRequest) ProtoMessage() {}
+
+func (x *RefreshRepositoryCachedPackageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshRepositoryCachedPackageRequest.ProtoReflect.Descriptor instead.
+func (*RefreshRepositoryCachedPackageRequest) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *RefreshRepositoryCachedPackageRequest) GetRepositoryId() string {
+	if x != nil {
+		return x.RepositoryId
+	}
+	return ""
+}
+
+func (x *RefreshRepositoryCachedPackageRequest) GetPackageId() string {
+	if x != nil {
+		return x.PackageId
+	}
+	return ""
+}
+
+type DeleteRepositoryCachedPackageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RepositoryId  string                 `protobuf:"bytes,1,opt,name=repository_id,json=repositoryId,proto3" json:"repository_id,omitempty"`
+	PackageId     string                 `protobuf:"bytes,2,opt,name=package_id,json=packageId,proto3" json:"package_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteRepositoryCachedPackageRequest) Reset() {
+	*x = DeleteRepositoryCachedPackageRequest{}
+	mi := &file_registry_v1_registry_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteRepositoryCachedPackageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteRepositoryCachedPackageRequest) ProtoMessage() {}
+
+func (x *DeleteRepositoryCachedPackageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_registry_v1_registry_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteRepositoryCachedPackageRequest.ProtoReflect.Descriptor instead.
+func (*DeleteRepositoryCachedPackageRequest) Descriptor() ([]byte, []int) {
+	return file_registry_v1_registry_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *DeleteRepositoryCachedPackageRequest) GetRepositoryId() string {
+	if x != nil {
+		return x.RepositoryId
+	}
+	return ""
+}
+
+func (x *DeleteRepositoryCachedPackageRequest) GetPackageId() string {
+	if x != nil {
+		return x.PackageId
+	}
+	return ""
+}
+
 type Commit_User struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1212,7 +1753,7 @@ type Commit_User struct {
 
 func (x *Commit_User) Reset() {
 	*x = Commit_User{}
-	mi := &file_registry_v1_registry_proto_msgTypes[18]
+	mi := &file_registry_v1_registry_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1224,7 +1765,7 @@ func (x *Commit_User) String() string {
 func (*Commit_User) ProtoMessage() {}
 
 func (x *Commit_User) ProtoReflect() protoreflect.Message {
-	mi := &file_registry_v1_registry_proto_msgTypes[18]
+	mi := &file_registry_v1_registry_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1347,7 +1888,45 @@ const file_registry_v1_registry_proto_rawDesc = "" +
 	"\x16GetFilePreviewResponse\x12\x18\n" +
 	"\acontent\x18\x01 \x01(\tR\acontent\x12\x1b\n" +
 	"\tmime_type\x18\x02 \x01(\tR\bmimeType\x12\x12\n" +
-	"\x04size\x18\x03 \x01(\x03R\x04size*\xea\x02\n" +
+	"\x04size\x18\x03 \x01(\x03R\x04size\"x\n" +
+	"\x17CachedPackageDependency\x12\x1b\n" +
+	"\x04name\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04name\x12\x1f\n" +
+	"\x06commit\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06commit\x12\x1f\n" +
+	"\x06digest\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06digest\"\xda\x04\n" +
+	"\rCachedPackage\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12-\n" +
+	"\rrepository_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\frepositoryId\x12(\n" +
+	"\vmodule_name\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\n" +
+	"moduleName\x12\x1a\n" +
+	"\x03ref\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01R\x03ref\x12\x1f\n" +
+	"\x06commit\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x18@R\x06commit\x12 \n" +
+	"\x06digest\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x02R\x06digest\x12Z\n" +
+	"\x0ftransitive_deps\x18\a \x03(\v2$.registry.v1.CachedPackageDependencyB\v\xbaH\b\x92\x01\x05\"\x03\xc8\x01\x01R\x0etransitiveDeps\x12D\n" +
+	"\x06source\x18\b \x01(\x0e2 .registry.v1.CachedPackageSourceB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x06source\x12D\n" +
+	"\x06status\x18\t \x01(\x0e2 .registry.v1.CachedPackageStatusB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x06status\x121\n" +
+	"\rerror_message\x18\n" +
+	" \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\ferrorMessage\x88\x01\x01\x12J\n" +
+	"\x0elast_synced_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\b\xbaH\x05\xb2\x01\x022\x00R\flastSyncedAtB\x10\n" +
+	"\x0e_error_message\"S\n" +
+	"\"GetRepositoryCachedPackagesRequest\x12-\n" +
+	"\rrepository_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\frepositoryId\"j\n" +
+	"#GetRepositoryCachedPackagesResponse\x12C\n" +
+	"\bpackages\x18\x01 \x03(\v2\x1a.registry.v1.CachedPackageB\v\xbaH\b\x92\x01\x05\"\x03\xc8\x01\x01R\bpackages\"\xeb\x01\n" +
+	"\x1dCacheRepositoryPackageRequest\x12-\n" +
+	"\rrepository_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\frepositoryId\x12]\n" +
+	"\vmodule_name\x18\x02 \x01(\tB<\xbaH9r7\x18\xff\x0122^buf\\.build/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$R\n" +
+	"moduleName\x12<\n" +
+	"\x03ref\x18\x03 \x01(\tB*\xbaH'r%\x18\xff\x012 ^([a-zA-Z0-9][a-zA-Z0-9._/-]*)?$R\x03ref\"\x7f\n" +
+	"%RefreshRepositoryCachedPackageRequest\x12-\n" +
+	"\rrepository_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\frepositoryId\x12'\n" +
+	"\n" +
+	"package_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\tpackageId\"~\n" +
+	"$DeleteRepositoryCachedPackageRequest\x12-\n" +
+	"\rrepository_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\frepositoryId\x12'\n" +
+	"\n" +
+	"package_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\tpackageId*\xea\x02\n" +
 	"\x03SDK\x12\x13\n" +
 	"\x0fSDK_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSDK_GO_PROTOBUF\x10\x01\x12\x15\n" +
@@ -1369,7 +1948,18 @@ const file_registry_v1_registry_proto_rawDesc = "" +
 	"\bNodeType\x12\x19\n" +
 	"\x15NODE_TYPE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eNODE_TYPE_FILE\x10\x01\x12\x17\n" +
-	"\x13NODE_TYPE_DIRECTORY\x10\x022\x82\a\n" +
+	"\x13NODE_TYPE_DIRECTORY\x10\x02*\xa0\x01\n" +
+	"\x13CachedPackageSource\x12%\n" +
+	"!CACHED_PACKAGE_SOURCE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aCACHED_PACKAGE_SOURCE_AUTO\x10\x01\x12 \n" +
+	"\x1cCACHED_PACKAGE_SOURCE_MANUAL\x10\x02\x12 \n" +
+	"\x1cCACHED_PACKAGE_SOURCE_SEEDED\x10\x03*\xa3\x01\n" +
+	"\x13CachedPackageStatus\x12%\n" +
+	"!CACHED_PACKAGE_STATUS_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cCACHED_PACKAGE_STATUS_CACHED\x10\x01\x12!\n" +
+	"\x1dCACHED_PACKAGE_STATUS_SYNCING\x10\x02\x12 \n" +
+	"\x1cCACHED_PACKAGE_STATUS_FAILED\x10\x032\xd9\n" +
+	"\n" +
 	"\x0fRegistryService\x12P\n" +
 	"\x10CreateRepository\x12$.registry.v1.CreateRepositoryRequest\x1a\x16.google.protobuf.Empty\x12a\n" +
 	"\x0fGetRepositories\x12#.registry.v1.GetRepositoriesRequest\x1a$.registry.v1.GetRepositoriesResponse\"\x03\x90\x02\x01\x12U\n" +
@@ -1381,7 +1971,11 @@ const file_registry_v1_registry_proto_rawDesc = "" +
 	"\x0fGetRecentCommit\x12#.registry.v1.GetRecentCommitRequest\x1a\x13.registry.v1.Commit\"\x03\x90\x02\x01\x12U\n" +
 	"\vGetFileTree\x12\x1f.registry.v1.GetFileTreeRequest\x1a .registry.v1.GetFileTreeResponse\"\x03\x90\x02\x01\x12^\n" +
 	"\x0eGetFilePreview\x12\".registry.v1.GetFilePreviewRequest\x1a#.registry.v1.GetFilePreviewResponse\"\x03\x90\x02\x01\x12]\n" +
-	"\x14UpdateSdkPreferences\x12(.registry.v1.UpdateSdkPreferencesRequest\x1a\x16.google.protobuf.Empty\"\x03\x90\x02\x02B\x98\x01\n" +
+	"\x14UpdateSdkPreferences\x12(.registry.v1.UpdateSdkPreferencesRequest\x1a\x16.google.protobuf.Empty\"\x03\x90\x02\x02\x12\x85\x01\n" +
+	"\x1bGetRepositoryCachedPackages\x12/.registry.v1.GetRepositoryCachedPackagesRequest\x1a0.registry.v1.GetRepositoryCachedPackagesResponse\"\x03\x90\x02\x01\x12e\n" +
+	"\x16CacheRepositoryPackage\x12*.registry.v1.CacheRepositoryPackageRequest\x1a\x1a.registry.v1.CachedPackage\"\x03\x90\x02\x02\x12u\n" +
+	"\x1eRefreshRepositoryCachedPackage\x122.registry.v1.RefreshRepositoryCachedPackageRequest\x1a\x1a.registry.v1.CachedPackage\"\x03\x90\x02\x02\x12o\n" +
+	"\x1dDeleteRepositoryCachedPackage\x121.registry.v1.DeleteRepositoryCachedPackageRequest\x1a\x16.google.protobuf.Empty\"\x03\x90\x02\x02B\x98\x01\n" +
 	"\x0fcom.registry.v1B\rRegistryProtoP\x01Z)hasir/proto/gen/go/registry/v1;registryv1\xa2\x02\x03RXX\xaa\x02\vRegistry.V1\xca\x02\vRegistry\\V1\xe2\x02\x17Registry\\V1\\GPBMetadata\xea\x02\fRegistry::V1b\x06proto3"
 
 var (
@@ -1396,76 +1990,98 @@ func file_registry_v1_registry_proto_rawDescGZIP() []byte {
 	return file_registry_v1_registry_proto_rawDescData
 }
 
-var file_registry_v1_registry_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_registry_v1_registry_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_registry_v1_registry_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_registry_v1_registry_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_registry_v1_registry_proto_goTypes = []any{
-	(SDK)(0),                            // 0: registry.v1.SDK
-	(NodeType)(0),                       // 1: registry.v1.NodeType
-	(*SdkPreference)(nil),               // 2: registry.v1.SdkPreference
-	(*Repository)(nil),                  // 3: registry.v1.Repository
-	(*CreateRepositoryRequest)(nil),     // 4: registry.v1.CreateRepositoryRequest
-	(*GetRepositoriesRequest)(nil),      // 5: registry.v1.GetRepositoriesRequest
-	(*GetRepositoriesResponse)(nil),     // 6: registry.v1.GetRepositoriesResponse
-	(*DeleteRepositoryRequest)(nil),     // 7: registry.v1.DeleteRepositoryRequest
-	(*GetRepositoryRequest)(nil),        // 8: registry.v1.GetRepositoryRequest
-	(*UpdateSdkPreferencesRequest)(nil), // 9: registry.v1.UpdateSdkPreferencesRequest
-	(*UpdateRepositoryRequest)(nil),     // 10: registry.v1.UpdateRepositoryRequest
-	(*GetCommitsRequest)(nil),           // 11: registry.v1.GetCommitsRequest
-	(*Commit)(nil),                      // 12: registry.v1.Commit
-	(*GetCommitsResponse)(nil),          // 13: registry.v1.GetCommitsResponse
-	(*GetRecentCommitRequest)(nil),      // 14: registry.v1.GetRecentCommitRequest
-	(*GetFileTreeRequest)(nil),          // 15: registry.v1.GetFileTreeRequest
-	(*FileTreeNode)(nil),                // 16: registry.v1.FileTreeNode
-	(*GetFileTreeResponse)(nil),         // 17: registry.v1.GetFileTreeResponse
-	(*GetFilePreviewRequest)(nil),       // 18: registry.v1.GetFilePreviewRequest
-	(*GetFilePreviewResponse)(nil),      // 19: registry.v1.GetFilePreviewResponse
-	(*Commit_User)(nil),                 // 20: registry.v1.Commit.User
-	(shared.Visibility)(0),              // 21: shared.Visibility
-	(*shared.Pagination)(nil),           // 22: shared.Pagination
-	(*timestamppb.Timestamp)(nil),       // 23: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),               // 24: google.protobuf.Empty
+	(SDK)(0),                                      // 0: registry.v1.SDK
+	(NodeType)(0),                                 // 1: registry.v1.NodeType
+	(CachedPackageSource)(0),                      // 2: registry.v1.CachedPackageSource
+	(CachedPackageStatus)(0),                      // 3: registry.v1.CachedPackageStatus
+	(*SdkPreference)(nil),                         // 4: registry.v1.SdkPreference
+	(*Repository)(nil),                            // 5: registry.v1.Repository
+	(*CreateRepositoryRequest)(nil),               // 6: registry.v1.CreateRepositoryRequest
+	(*GetRepositoriesRequest)(nil),                // 7: registry.v1.GetRepositoriesRequest
+	(*GetRepositoriesResponse)(nil),               // 8: registry.v1.GetRepositoriesResponse
+	(*DeleteRepositoryRequest)(nil),               // 9: registry.v1.DeleteRepositoryRequest
+	(*GetRepositoryRequest)(nil),                  // 10: registry.v1.GetRepositoryRequest
+	(*UpdateSdkPreferencesRequest)(nil),           // 11: registry.v1.UpdateSdkPreferencesRequest
+	(*UpdateRepositoryRequest)(nil),               // 12: registry.v1.UpdateRepositoryRequest
+	(*GetCommitsRequest)(nil),                     // 13: registry.v1.GetCommitsRequest
+	(*Commit)(nil),                                // 14: registry.v1.Commit
+	(*GetCommitsResponse)(nil),                    // 15: registry.v1.GetCommitsResponse
+	(*GetRecentCommitRequest)(nil),                // 16: registry.v1.GetRecentCommitRequest
+	(*GetFileTreeRequest)(nil),                    // 17: registry.v1.GetFileTreeRequest
+	(*FileTreeNode)(nil),                          // 18: registry.v1.FileTreeNode
+	(*GetFileTreeResponse)(nil),                   // 19: registry.v1.GetFileTreeResponse
+	(*GetFilePreviewRequest)(nil),                 // 20: registry.v1.GetFilePreviewRequest
+	(*GetFilePreviewResponse)(nil),                // 21: registry.v1.GetFilePreviewResponse
+	(*CachedPackageDependency)(nil),               // 22: registry.v1.CachedPackageDependency
+	(*CachedPackage)(nil),                         // 23: registry.v1.CachedPackage
+	(*GetRepositoryCachedPackagesRequest)(nil),    // 24: registry.v1.GetRepositoryCachedPackagesRequest
+	(*GetRepositoryCachedPackagesResponse)(nil),   // 25: registry.v1.GetRepositoryCachedPackagesResponse
+	(*CacheRepositoryPackageRequest)(nil),         // 26: registry.v1.CacheRepositoryPackageRequest
+	(*RefreshRepositoryCachedPackageRequest)(nil), // 27: registry.v1.RefreshRepositoryCachedPackageRequest
+	(*DeleteRepositoryCachedPackageRequest)(nil),  // 28: registry.v1.DeleteRepositoryCachedPackageRequest
+	(*Commit_User)(nil),                           // 29: registry.v1.Commit.User
+	(shared.Visibility)(0),                        // 30: shared.Visibility
+	(*shared.Pagination)(nil),                     // 31: shared.Pagination
+	(*timestamppb.Timestamp)(nil),                 // 32: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                         // 33: google.protobuf.Empty
 }
 var file_registry_v1_registry_proto_depIdxs = []int32{
 	0,  // 0: registry.v1.SdkPreference.sdk:type_name -> registry.v1.SDK
-	21, // 1: registry.v1.Repository.visibility:type_name -> shared.Visibility
-	2,  // 2: registry.v1.Repository.sdk_preferences:type_name -> registry.v1.SdkPreference
-	21, // 3: registry.v1.CreateRepositoryRequest.visibility:type_name -> shared.Visibility
-	22, // 4: registry.v1.GetRepositoriesRequest.pagination:type_name -> shared.Pagination
-	3,  // 5: registry.v1.GetRepositoriesResponse.repositories:type_name -> registry.v1.Repository
-	2,  // 6: registry.v1.UpdateSdkPreferencesRequest.sdk_preferences:type_name -> registry.v1.SdkPreference
-	21, // 7: registry.v1.UpdateRepositoryRequest.visibility:type_name -> shared.Visibility
-	22, // 8: registry.v1.GetCommitsRequest.pagination:type_name -> shared.Pagination
-	20, // 9: registry.v1.Commit.user:type_name -> registry.v1.Commit.User
-	23, // 10: registry.v1.Commit.commited_at:type_name -> google.protobuf.Timestamp
-	12, // 11: registry.v1.GetCommitsResponse.commits:type_name -> registry.v1.Commit
+	30, // 1: registry.v1.Repository.visibility:type_name -> shared.Visibility
+	4,  // 2: registry.v1.Repository.sdk_preferences:type_name -> registry.v1.SdkPreference
+	30, // 3: registry.v1.CreateRepositoryRequest.visibility:type_name -> shared.Visibility
+	31, // 4: registry.v1.GetRepositoriesRequest.pagination:type_name -> shared.Pagination
+	5,  // 5: registry.v1.GetRepositoriesResponse.repositories:type_name -> registry.v1.Repository
+	4,  // 6: registry.v1.UpdateSdkPreferencesRequest.sdk_preferences:type_name -> registry.v1.SdkPreference
+	30, // 7: registry.v1.UpdateRepositoryRequest.visibility:type_name -> shared.Visibility
+	31, // 8: registry.v1.GetCommitsRequest.pagination:type_name -> shared.Pagination
+	29, // 9: registry.v1.Commit.user:type_name -> registry.v1.Commit.User
+	32, // 10: registry.v1.Commit.commited_at:type_name -> google.protobuf.Timestamp
+	14, // 11: registry.v1.GetCommitsResponse.commits:type_name -> registry.v1.Commit
 	1,  // 12: registry.v1.FileTreeNode.type:type_name -> registry.v1.NodeType
-	16, // 13: registry.v1.FileTreeNode.children:type_name -> registry.v1.FileTreeNode
-	16, // 14: registry.v1.GetFileTreeResponse.nodes:type_name -> registry.v1.FileTreeNode
-	4,  // 15: registry.v1.RegistryService.CreateRepository:input_type -> registry.v1.CreateRepositoryRequest
-	5,  // 16: registry.v1.RegistryService.GetRepositories:input_type -> registry.v1.GetRepositoriesRequest
-	7,  // 17: registry.v1.RegistryService.DeleteRepository:input_type -> registry.v1.DeleteRepositoryRequest
-	10, // 18: registry.v1.RegistryService.UpdateRepository:input_type -> registry.v1.UpdateRepositoryRequest
-	8,  // 19: registry.v1.RegistryService.GetRepository:input_type -> registry.v1.GetRepositoryRequest
-	11, // 20: registry.v1.RegistryService.GetCommits:input_type -> registry.v1.GetCommitsRequest
-	14, // 21: registry.v1.RegistryService.GetRecentCommit:input_type -> registry.v1.GetRecentCommitRequest
-	15, // 22: registry.v1.RegistryService.GetFileTree:input_type -> registry.v1.GetFileTreeRequest
-	18, // 23: registry.v1.RegistryService.GetFilePreview:input_type -> registry.v1.GetFilePreviewRequest
-	9,  // 24: registry.v1.RegistryService.UpdateSdkPreferences:input_type -> registry.v1.UpdateSdkPreferencesRequest
-	24, // 25: registry.v1.RegistryService.CreateRepository:output_type -> google.protobuf.Empty
-	6,  // 26: registry.v1.RegistryService.GetRepositories:output_type -> registry.v1.GetRepositoriesResponse
-	24, // 27: registry.v1.RegistryService.DeleteRepository:output_type -> google.protobuf.Empty
-	24, // 28: registry.v1.RegistryService.UpdateRepository:output_type -> google.protobuf.Empty
-	3,  // 29: registry.v1.RegistryService.GetRepository:output_type -> registry.v1.Repository
-	13, // 30: registry.v1.RegistryService.GetCommits:output_type -> registry.v1.GetCommitsResponse
-	12, // 31: registry.v1.RegistryService.GetRecentCommit:output_type -> registry.v1.Commit
-	17, // 32: registry.v1.RegistryService.GetFileTree:output_type -> registry.v1.GetFileTreeResponse
-	19, // 33: registry.v1.RegistryService.GetFilePreview:output_type -> registry.v1.GetFilePreviewResponse
-	24, // 34: registry.v1.RegistryService.UpdateSdkPreferences:output_type -> google.protobuf.Empty
-	25, // [25:35] is the sub-list for method output_type
-	15, // [15:25] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	18, // 13: registry.v1.FileTreeNode.children:type_name -> registry.v1.FileTreeNode
+	18, // 14: registry.v1.GetFileTreeResponse.nodes:type_name -> registry.v1.FileTreeNode
+	22, // 15: registry.v1.CachedPackage.transitive_deps:type_name -> registry.v1.CachedPackageDependency
+	2,  // 16: registry.v1.CachedPackage.source:type_name -> registry.v1.CachedPackageSource
+	3,  // 17: registry.v1.CachedPackage.status:type_name -> registry.v1.CachedPackageStatus
+	32, // 18: registry.v1.CachedPackage.last_synced_at:type_name -> google.protobuf.Timestamp
+	23, // 19: registry.v1.GetRepositoryCachedPackagesResponse.packages:type_name -> registry.v1.CachedPackage
+	6,  // 20: registry.v1.RegistryService.CreateRepository:input_type -> registry.v1.CreateRepositoryRequest
+	7,  // 21: registry.v1.RegistryService.GetRepositories:input_type -> registry.v1.GetRepositoriesRequest
+	9,  // 22: registry.v1.RegistryService.DeleteRepository:input_type -> registry.v1.DeleteRepositoryRequest
+	12, // 23: registry.v1.RegistryService.UpdateRepository:input_type -> registry.v1.UpdateRepositoryRequest
+	10, // 24: registry.v1.RegistryService.GetRepository:input_type -> registry.v1.GetRepositoryRequest
+	13, // 25: registry.v1.RegistryService.GetCommits:input_type -> registry.v1.GetCommitsRequest
+	16, // 26: registry.v1.RegistryService.GetRecentCommit:input_type -> registry.v1.GetRecentCommitRequest
+	17, // 27: registry.v1.RegistryService.GetFileTree:input_type -> registry.v1.GetFileTreeRequest
+	20, // 28: registry.v1.RegistryService.GetFilePreview:input_type -> registry.v1.GetFilePreviewRequest
+	11, // 29: registry.v1.RegistryService.UpdateSdkPreferences:input_type -> registry.v1.UpdateSdkPreferencesRequest
+	24, // 30: registry.v1.RegistryService.GetRepositoryCachedPackages:input_type -> registry.v1.GetRepositoryCachedPackagesRequest
+	26, // 31: registry.v1.RegistryService.CacheRepositoryPackage:input_type -> registry.v1.CacheRepositoryPackageRequest
+	27, // 32: registry.v1.RegistryService.RefreshRepositoryCachedPackage:input_type -> registry.v1.RefreshRepositoryCachedPackageRequest
+	28, // 33: registry.v1.RegistryService.DeleteRepositoryCachedPackage:input_type -> registry.v1.DeleteRepositoryCachedPackageRequest
+	33, // 34: registry.v1.RegistryService.CreateRepository:output_type -> google.protobuf.Empty
+	8,  // 35: registry.v1.RegistryService.GetRepositories:output_type -> registry.v1.GetRepositoriesResponse
+	33, // 36: registry.v1.RegistryService.DeleteRepository:output_type -> google.protobuf.Empty
+	33, // 37: registry.v1.RegistryService.UpdateRepository:output_type -> google.protobuf.Empty
+	5,  // 38: registry.v1.RegistryService.GetRepository:output_type -> registry.v1.Repository
+	15, // 39: registry.v1.RegistryService.GetCommits:output_type -> registry.v1.GetCommitsResponse
+	14, // 40: registry.v1.RegistryService.GetRecentCommit:output_type -> registry.v1.Commit
+	19, // 41: registry.v1.RegistryService.GetFileTree:output_type -> registry.v1.GetFileTreeResponse
+	21, // 42: registry.v1.RegistryService.GetFilePreview:output_type -> registry.v1.GetFilePreviewResponse
+	33, // 43: registry.v1.RegistryService.UpdateSdkPreferences:output_type -> google.protobuf.Empty
+	25, // 44: registry.v1.RegistryService.GetRepositoryCachedPackages:output_type -> registry.v1.GetRepositoryCachedPackagesResponse
+	23, // 45: registry.v1.RegistryService.CacheRepositoryPackage:output_type -> registry.v1.CachedPackage
+	23, // 46: registry.v1.RegistryService.RefreshRepositoryCachedPackage:output_type -> registry.v1.CachedPackage
+	33, // 47: registry.v1.RegistryService.DeleteRepositoryCachedPackage:output_type -> google.protobuf.Empty
+	34, // [34:48] is the sub-list for method output_type
+	20, // [20:34] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_registry_v1_registry_proto_init() }
@@ -1476,13 +2092,14 @@ func file_registry_v1_registry_proto_init() {
 	file_registry_v1_registry_proto_msgTypes[1].OneofWrappers = []any{}
 	file_registry_v1_registry_proto_msgTypes[3].OneofWrappers = []any{}
 	file_registry_v1_registry_proto_msgTypes[13].OneofWrappers = []any{}
+	file_registry_v1_registry_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_registry_v1_registry_proto_rawDesc), len(file_registry_v1_registry_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   19,
+			NumEnums:      4,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

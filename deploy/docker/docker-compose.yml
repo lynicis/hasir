@@ -51,10 +51,12 @@ services:
       HASIR_JWTSECRET: ${JWT_SECRET}
       HASIR_DASHBOARDURL: https://${DOMAIN}
       HASIR_SDKGENERATION_OUTPUTPATH: /data/sdk
+      HASIR_SDKGENERATION_CACHEPATH: /data/buf-cache
     volumes:
       - ssh_keys:/data/ssh
       - repos:/data/repos
       - sdk:/data/sdk
+      - buf_cache:/data/buf-cache
     depends_on:
       postgres:
         condition: service_healthy
@@ -152,3 +154,4 @@ volumes:
   ssh_keys:
   repos:
   sdk:
+  buf_cache:

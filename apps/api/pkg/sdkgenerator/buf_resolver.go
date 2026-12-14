@@ -133,10 +133,16 @@ func GenerateBufYaml(dir string, modules []string) error {
 }
 
 type BufGenPlugin struct {
-	Remote string   `yaml:"remote,omitempty"`
-	Out    string   `yaml:"out"`
-	Opt    string   `yaml:"-"` // Not serialized directly, merged into Opts
-	Opts   []string `yaml:"opt,omitempty"`
+	Remote        string   `yaml:"remote,omitempty"`
+	Local         []string `yaml:"local,omitempty"`
+	ProtocBuiltin string   `yaml:"protoc_builtin,omitempty"`
+	ProtocPath    string   `yaml:"protoc_path,omitempty"`
+	Strategy      string   `yaml:"strategy,omitempty"`
+	LocalBinary   string   `yaml:"-"`
+	PluginKey     string   `yaml:"-"`
+	Out           string   `yaml:"out"`
+	Opt           string   `yaml:"-"` // Not serialized directly, merged into Opts
+	Opts          []string `yaml:"opt,omitempty"`
 }
 
 type BufGenYaml struct {

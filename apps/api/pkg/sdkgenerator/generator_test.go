@@ -848,7 +848,7 @@ func TestGenerateFromRepo_WithBufGenYaml(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "buf.yaml"), []byte("version: v2\n"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "buf.gen.yaml"), []byte("version: v2\n"), 0o644))
 
-	output, err := GenerateFromRepo(ctx, g, tmpDir, outputPath, "")
+	output, err := GenerateFromRepo(ctx, g, GeneratorInput{RepoPath: tmpDir, OutputPath: outputPath})
 	require.NoError(t, err)
 	require.NotNil(t, output)
 

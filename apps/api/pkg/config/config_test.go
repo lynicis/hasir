@@ -1,9 +1,13 @@
 package config
 
 import (
+	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -252,6 +256,43 @@ func TestGetCwd(t *testing.T) {
 }
 
 func TestSdkGenerationConfig(t *testing.T) {
+	t.Run("package cache defaults", func(t *testing.T) {
+		var sdk SdkGenerationConfig
+		assert.Equal(t, "localhost", sdk.GetModuleBasePath())
+		assert.Equal(t, "./sdk", sdk.GetOutputPath())
+		assert.Equal(t, "buf", sdk.GetBufBinaryPath())
+		assert.Nil(t, sdk.GetCustomBsrModules())
+		assert.Equal(t, "./cache/buf", sdk.GetCachePath())
+		assert.Equal(t, 24*time.Hour, sdk.GetCacheTtl())
+		assert.Equal(t, "auto", sdk.GetPluginMode())
+		assert.Equal(t, "/usr/local/share/hasir/plugin-checksums.json", sdk.GetPluginChecksumsPath())
+		assert.False(t, sdk.GetOfflineMode())
+		assert.Empty(t, sdk.GetGoModCachePath())
+		assert.Empty(t, sdk.GetNpmCachePath())
+		sdk.CacheTtl = "-1s"
+		assert.Equal(t, 24*time.Hour, sdk.GetCacheTtl())
+		sdk.CacheTtl = "0s"
+		assert.Zero(t, sdk.GetCacheTtl())
+	})
+
+	t.Run("package cache environment overrides", func(t *testing.T) {
+		t.Setenv("HASIR_SDKGENERATION_CACHEPATH", "/data/buf")
+		t.Setenv("HASIR_SDKGENERATION_CACHETTL", "90m")
+		t.Setenv("HASIR_SDKGENERATION_PLUGINMODE", "local")
+		t.Setenv("HASIR_SDKGENERATION_PLUGINCHECKSUMSPATH", "/data/plugins.json")
+		t.Setenv("HASIR_SDKGENERATION_OFFLINEMODE", "true")
+		t.Setenv("HASIR_SDKGENERATION_GOMODCACHEPATH", "/data/go")
+		t.Setenv("HASIR_SDKGENERATION_NPMCACHEPATH", "/data/npm")
+		sdk := (&EnvConfig{}).Read().SdkGeneration
+		assert.Equal(t, "/data/buf", sdk.GetCachePath())
+		assert.Equal(t, 90*time.Minute, sdk.GetCacheTtl())
+		assert.Equal(t, "local", sdk.GetPluginMode())
+		assert.Equal(t, "/data/plugins.json", sdk.GetPluginChecksumsPath())
+		assert.True(t, sdk.GetOfflineMode())
+		assert.Equal(t, "/data/go", sdk.GetGoModCachePath())
+		assert.Equal(t, "/data/npm", sdk.GetNpmCachePath())
+	})
+
 	t.Run("env config reads SDK generation settings", func(t *testing.T) {
 		envVars := map[string]string{
 			"HASIR_SDKGENERATION_WORKERCOUNT":  "5",
@@ -280,6 +321,11 @@ func TestSdkGenerationConfig(t *testing.T) {
 		tmpDir := t.TempDir()
 		configContent := `{
 			"sdkGeneration": {
+				"cachePath": "/var/cache/buf",
+				"bufBinaryPath": "/opt/bin/buf",
+				"moduleBasePath": "registry.example.org",
+				"customBsrModules": {"acme": "buf.build/acme/api"},
+				"offlineMode": true,
 				"workerCount": 10,
 				"pollInterval": "5s",
 				"outputPath": "/var/sdk"
@@ -294,7 +340,12 @@ func TestSdkGenerationConfig(t *testing.T) {
 
 		assert.Equal(t, 10, config.SdkGeneration.WorkerCount)
 		assert.Equal(t, "5s", config.SdkGeneration.PollInterval)
-		assert.Equal(t, "/var/sdk", config.SdkGeneration.OutputPath)
+		assert.Equal(t, "/var/sdk", config.SdkGeneration.GetOutputPath())
+		assert.Equal(t, "/opt/bin/buf", config.SdkGeneration.GetBufBinaryPath())
+		assert.Equal(t, "registry.example.org", config.SdkGeneration.GetModuleBasePath())
+		assert.Equal(t, map[string]string{"acme": "buf.build/acme/api"}, config.SdkGeneration.GetCustomBsrModules())
+		assert.Equal(t, "/var/cache/buf", config.SdkGeneration.GetCachePath())
+		assert.True(t, config.SdkGeneration.GetOfflineMode())
 	})
 
 	t.Run("defaults when SDK generation not configured", func(t *testing.T) {
@@ -319,6 +370,53 @@ func TestConfigRedaction(t *testing.T) {
 	assert.NotContains(t, str, "my-secret-db-password")
 	assert.NotContains(t, str, "super-secret-key")
 	assert.Contains(t, str, "[REDACTED]")
+}
+
+func TestConfig_LogValue(t *testing.T) {
+	t.Parallel()
+	cfg := Config{SdkGeneration: SdkGenerationConfig{
+		BufToken: t.Name(), CachePath: "/data/buf-cache", OfflineMode: true,
+	}}
+	var buf bytes.Buffer
+	slog.New(slog.NewJSONHandler(&buf, nil)).Info("startup", "config", cfg)
+	for _, tc := range []struct{ name, output string }{
+		{"structured log", buf.String()},
+		{"config string", cfg.String()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.NotContains(t, tc.output, cfg.SdkGeneration.BufToken)
+			assert.Contains(t, tc.output, `"bufToken":"[REDACTED]"`)
+			assert.Contains(t, tc.output, `"cachePath":"/data/buf-cache"`)
+			assert.Contains(t, tc.output, `"offlineMode":true`)
+		})
+	}
+}
+
+func TestRedactNestedSettings(t *testing.T) {
+	t.Parallel()
+	type settings struct {
+		Generation *SdkGenerationConfig `koanf:"sdk,optional"`
+		Fallback   *SdkGenerationConfig
+		Label      []byte
+		Plugins    []string
+	}
+	input := reflect.ValueOf(&settings{
+		Generation: &SdkGenerationConfig{BufToken: t.Name(), PluginMode: "local"},
+		Label:      []byte("buf"), Plugins: []string{"go"},
+	})
+
+	m := redactStructToMap(input)
+	assert.Equal(t, "[REDACTED]", m["sdk"].(map[string]any)["bufToken"])
+	assert.Nil(t, m["Fallback"])
+	assert.Equal(t, "buf", m["Label"])
+	assert.Equal(t, []string{"go"}, m["Plugins"])
+
+	var buf bytes.Buffer
+	slog.New(slog.NewJSONHandler(&buf, nil)).LogAttrs(t.Context(), slog.LevelInfo, "settings", redactStructToAttrs(input)...)
+	assert.NotContains(t, buf.String(), t.Name())
+	assert.Contains(t, buf.String(), `"sdk":{`)
+	assert.Contains(t, buf.String(), `"pluginMode":"local"`)
+	assert.Contains(t, buf.String(), `"Fallback":null`)
 }
 
 func TestLoadSops(t *testing.T) {

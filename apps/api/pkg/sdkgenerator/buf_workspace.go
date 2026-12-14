@@ -42,6 +42,7 @@ type BufWorkspace struct {
 	HasLock   bool
 	// DepUpdateDirs lists relative module directories inside a buf.work.yaml workspace that lack a buf.lock.
 	DepUpdateDirs []string
+	ModuleDirs    []string
 }
 
 type bufWorkConfig struct {
@@ -112,16 +113,17 @@ func ResolveBufWorkspace(repoPath string) (BufWorkspace, error) {
 	}
 
 	if hasConfig && !fileExists(filepath.Join(dir, "buf.yaml")) && fileExists(filepath.Join(dir, "buf.work.yaml")) {
-		unlockedDirs, hasWorkDirs, err := resolveBufWorkUnlockedDirs(dir)
+		unlockedDirs, moduleDirs, err := resolveBufWorkDirs(dir)
 		if err != nil {
 			return BufWorkspace{}, err
 		}
-		if hasWorkDirs {
+		if len(moduleDirs) > 0 {
 			return BufWorkspace{
 				Dir:           dir,
 				HasConfig:     true,
 				HasLock:       len(unlockedDirs) == 0,
 				DepUpdateDirs: unlockedDirs,
+				ModuleDirs:    moduleDirs,
 			}, nil
 		}
 	}
@@ -129,32 +131,35 @@ func ResolveBufWorkspace(repoPath string) (BufWorkspace, error) {
 	return BufWorkspace{Dir: dir, HasConfig: hasConfig, HasLock: fileExists(filepath.Join(dir, "buf.lock"))}, nil
 }
 
-func resolveBufWorkUnlockedDirs(dir string) ([]string, bool, error) {
+func resolveBufWorkDirs(dir string) ([]string, []string, error) {
 	workPath := filepath.Join(dir, "buf.work.yaml")
 	// #nosec G304 -- workPath is resolved within the validated checkout directory
 	content, err := os.ReadFile(workPath)
 	if err != nil {
-		return nil, false, fmt.Errorf("failed to read buf.work.yaml: %w", err)
+		return nil, nil, fmt.Errorf("failed to read buf.work.yaml: %w", err)
 	}
 
 	var cfg bufWorkConfig
 	if err := yaml.Unmarshal(content, &cfg); err != nil {
-		return nil, false, fmt.Errorf("failed to parse buf.work.yaml: %w", err)
-	}
-	if len(cfg.Directories) == 0 {
-		return nil, false, nil
+		return nil, nil, fmt.Errorf("failed to parse buf.work.yaml: %w", err)
 	}
 
 	var unlocked []string
 	for _, entry := range cfg.Directories {
 		clean := filepath.Clean(entry)
 		if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) || strings.HasPrefix(clean, "-") {
-			return nil, false, fmt.Errorf("invalid directory %q in buf.work.yaml", entry)
+			return nil, nil, fmt.Errorf("invalid directory %q in buf.work.yaml", entry)
+		}
+		for p := clean; p != "."; p = filepath.Dir(p) {
+			info, err := os.Lstat(filepath.Join(dir, p))
+			if err != nil || !info.IsDir() {
+				return nil, nil, fmt.Errorf("invalid directory %q in buf.work.yaml", entry)
+			}
 		}
 		if !fileExists(filepath.Join(dir, clean, "buf.lock")) {
 			unlocked = append(unlocked, filepath.ToSlash(clean))
 		}
 	}
 
-	return unlocked, true, nil
+	return unlocked, cfg.Directories, nil
 }

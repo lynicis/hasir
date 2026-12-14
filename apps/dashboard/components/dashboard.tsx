@@ -12,10 +12,10 @@ import { toast } from "sonner"
 import Link from "next/link"
 
 import { OrganizationDialogForm } from "@/components/organization-dialog-form"
+import { organizationPath, repositoryPath } from "@/lib/resource-paths"
 import { reverseVisibilityMapper } from "@/lib/visibility-mapper"
 import { useRegistryStore } from "@/stores/registry-store"
 import { customRetry } from "@/lib/query-retry"
-import { organizationPath, repositoryPath } from "@/lib/resource-paths"
 import { isNotFoundError } from "@/lib/utils"
 
 const DEFAULT_PAGINATION = {

@@ -478,6 +478,200 @@ export declare type GetFilePreviewResponse = Message<"registry.v1.GetFilePreview
 export declare const GetFilePreviewResponseSchema: GenMessage<GetFilePreviewResponse>;
 
 /**
+ * @generated from message registry.v1.CachedPackageDependency
+ */
+export declare type CachedPackageDependency = Message<"registry.v1.CachedPackageDependency"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string commit = 2;
+   */
+  commit: string;
+
+  /**
+   * @generated from field: string digest = 3;
+   */
+  digest: string;
+};
+
+/**
+ * Describes the message registry.v1.CachedPackageDependency.
+ * Use `create(CachedPackageDependencySchema)` to create a new message.
+ */
+export declare const CachedPackageDependencySchema: GenMessage<CachedPackageDependency>;
+
+/**
+ * @generated from message registry.v1.CachedPackage
+ */
+export declare type CachedPackage = Message<"registry.v1.CachedPackage"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string repository_id = 2;
+   */
+  repositoryId: string;
+
+  /**
+   * @generated from field: string module_name = 3;
+   */
+  moduleName: string;
+
+  /**
+   * @generated from field: string ref = 4;
+   */
+  ref: string;
+
+  /**
+   * @generated from field: string commit = 5;
+   */
+  commit: string;
+
+  /**
+   * @generated from field: string digest = 6;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: repeated registry.v1.CachedPackageDependency transitive_deps = 7;
+   */
+  transitiveDeps: CachedPackageDependency[];
+
+  /**
+   * @generated from field: registry.v1.CachedPackageSource source = 8;
+   */
+  source: CachedPackageSource;
+
+  /**
+   * @generated from field: registry.v1.CachedPackageStatus status = 9;
+   */
+  status: CachedPackageStatus;
+
+  /**
+   * @generated from field: optional string error_message = 10;
+   */
+  errorMessage?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_synced_at = 11;
+   */
+  lastSyncedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message registry.v1.CachedPackage.
+ * Use `create(CachedPackageSchema)` to create a new message.
+ */
+export declare const CachedPackageSchema: GenMessage<CachedPackage>;
+
+/**
+ * @generated from message registry.v1.GetRepositoryCachedPackagesRequest
+ */
+export declare type GetRepositoryCachedPackagesRequest = Message<"registry.v1.GetRepositoryCachedPackagesRequest"> & {
+  /**
+   * @generated from field: string repository_id = 1;
+   */
+  repositoryId: string;
+};
+
+/**
+ * Describes the message registry.v1.GetRepositoryCachedPackagesRequest.
+ * Use `create(GetRepositoryCachedPackagesRequestSchema)` to create a new message.
+ */
+export declare const GetRepositoryCachedPackagesRequestSchema: GenMessage<GetRepositoryCachedPackagesRequest>;
+
+/**
+ * @generated from message registry.v1.GetRepositoryCachedPackagesResponse
+ */
+export declare type GetRepositoryCachedPackagesResponse = Message<"registry.v1.GetRepositoryCachedPackagesResponse"> & {
+  /**
+   * @generated from field: repeated registry.v1.CachedPackage packages = 1;
+   */
+  packages: CachedPackage[];
+};
+
+/**
+ * Describes the message registry.v1.GetRepositoryCachedPackagesResponse.
+ * Use `create(GetRepositoryCachedPackagesResponseSchema)` to create a new message.
+ */
+export declare const GetRepositoryCachedPackagesResponseSchema: GenMessage<GetRepositoryCachedPackagesResponse>;
+
+/**
+ * @generated from message registry.v1.CacheRepositoryPackageRequest
+ */
+export declare type CacheRepositoryPackageRequest = Message<"registry.v1.CacheRepositoryPackageRequest"> & {
+  /**
+   * @generated from field: string repository_id = 1;
+   */
+  repositoryId: string;
+
+  /**
+   * @generated from field: string module_name = 2;
+   */
+  moduleName: string;
+
+  /**
+   * Empty selects the module's default label.
+   *
+   * @generated from field: string ref = 3;
+   */
+  ref: string;
+};
+
+/**
+ * Describes the message registry.v1.CacheRepositoryPackageRequest.
+ * Use `create(CacheRepositoryPackageRequestSchema)` to create a new message.
+ */
+export declare const CacheRepositoryPackageRequestSchema: GenMessage<CacheRepositoryPackageRequest>;
+
+/**
+ * @generated from message registry.v1.RefreshRepositoryCachedPackageRequest
+ */
+export declare type RefreshRepositoryCachedPackageRequest = Message<"registry.v1.RefreshRepositoryCachedPackageRequest"> & {
+  /**
+   * @generated from field: string repository_id = 1;
+   */
+  repositoryId: string;
+
+  /**
+   * @generated from field: string package_id = 2;
+   */
+  packageId: string;
+};
+
+/**
+ * Describes the message registry.v1.RefreshRepositoryCachedPackageRequest.
+ * Use `create(RefreshRepositoryCachedPackageRequestSchema)` to create a new message.
+ */
+export declare const RefreshRepositoryCachedPackageRequestSchema: GenMessage<RefreshRepositoryCachedPackageRequest>;
+
+/**
+ * @generated from message registry.v1.DeleteRepositoryCachedPackageRequest
+ */
+export declare type DeleteRepositoryCachedPackageRequest = Message<"registry.v1.DeleteRepositoryCachedPackageRequest"> & {
+  /**
+   * @generated from field: string repository_id = 1;
+   */
+  repositoryId: string;
+
+  /**
+   * @generated from field: string package_id = 2;
+   */
+  packageId: string;
+};
+
+/**
+ * Describes the message registry.v1.DeleteRepositoryCachedPackageRequest.
+ * Use `create(DeleteRepositoryCachedPackageRequestSchema)` to create a new message.
+ */
+export declare const DeleteRepositoryCachedPackageRequestSchema: GenMessage<DeleteRepositoryCachedPackageRequest>;
+
+/**
  * @generated from enum registry.v1.SDK
  */
 export enum SDK {
@@ -593,6 +787,66 @@ export enum NodeType {
 export declare const NodeTypeSchema: GenEnum<NodeType>;
 
 /**
+ * @generated from enum registry.v1.CachedPackageSource
+ */
+export enum CachedPackageSource {
+  /**
+   * @generated from enum value: CACHED_PACKAGE_SOURCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CACHED_PACKAGE_SOURCE_AUTO = 1;
+   */
+  AUTO = 1,
+
+  /**
+   * @generated from enum value: CACHED_PACKAGE_SOURCE_MANUAL = 2;
+   */
+  MANUAL = 2,
+
+  /**
+   * @generated from enum value: CACHED_PACKAGE_SOURCE_SEEDED = 3;
+   */
+  SEEDED = 3,
+}
+
+/**
+ * Describes the enum registry.v1.CachedPackageSource.
+ */
+export declare const CachedPackageSourceSchema: GenEnum<CachedPackageSource>;
+
+/**
+ * @generated from enum registry.v1.CachedPackageStatus
+ */
+export enum CachedPackageStatus {
+  /**
+   * @generated from enum value: CACHED_PACKAGE_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CACHED_PACKAGE_STATUS_CACHED = 1;
+   */
+  CACHED = 1,
+
+  /**
+   * @generated from enum value: CACHED_PACKAGE_STATUS_SYNCING = 2;
+   */
+  SYNCING = 2,
+
+  /**
+   * @generated from enum value: CACHED_PACKAGE_STATUS_FAILED = 3;
+   */
+  FAILED = 3,
+}
+
+/**
+ * Describes the enum registry.v1.CachedPackageStatus.
+ */
+export declare const CachedPackageStatusSchema: GenEnum<CachedPackageStatus>;
+
+/**
  * @generated from service registry.v1.RegistryService
  */
 export declare const RegistryService: GenService<{
@@ -674,6 +928,38 @@ export declare const RegistryService: GenService<{
   updateSdkPreferences: {
     methodKind: "unary";
     input: typeof UpdateSdkPreferencesRequestSchema;
+    output: typeof EmptySchema;
+  },
+  /**
+   * @generated from rpc registry.v1.RegistryService.GetRepositoryCachedPackages
+   */
+  getRepositoryCachedPackages: {
+    methodKind: "unary";
+    input: typeof GetRepositoryCachedPackagesRequestSchema;
+    output: typeof GetRepositoryCachedPackagesResponseSchema;
+  },
+  /**
+   * @generated from rpc registry.v1.RegistryService.CacheRepositoryPackage
+   */
+  cacheRepositoryPackage: {
+    methodKind: "unary";
+    input: typeof CacheRepositoryPackageRequestSchema;
+    output: typeof CachedPackageSchema;
+  },
+  /**
+   * @generated from rpc registry.v1.RegistryService.RefreshRepositoryCachedPackage
+   */
+  refreshRepositoryCachedPackage: {
+    methodKind: "unary";
+    input: typeof RefreshRepositoryCachedPackageRequestSchema;
+    output: typeof CachedPackageSchema;
+  },
+  /**
+   * @generated from rpc registry.v1.RegistryService.DeleteRepositoryCachedPackage
+   */
+  deleteRepositoryCachedPackage: {
+    methodKind: "unary";
+    input: typeof DeleteRepositoryCachedPackageRequestSchema;
     output: typeof EmptySchema;
   },
 }>;

@@ -41,6 +41,21 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
+// CacheRepositoryPackage mocks base method.
+func (m *MockService) CacheRepositoryPackage(ctx context.Context, req *registryv1.CacheRepositoryPackageRequest) (*registryv1.CachedPackage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CacheRepositoryPackage", ctx, req)
+	ret0, _ := ret[0].(*registryv1.CachedPackage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CacheRepositoryPackage indicates an expected call of CacheRepositoryPackage.
+func (mr *MockServiceMockRecorder) CacheRepositoryPackage(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CacheRepositoryPackage", reflect.TypeOf((*MockService)(nil).CacheRepositoryPackage), ctx, req)
+}
+
 // CreateRepository mocks base method.
 func (m *MockService) CreateRepository(ctx context.Context, req *registryv1.CreateRepositoryRequest) error {
 	m.ctrl.T.Helper()
@@ -81,6 +96,20 @@ func (m *MockService) DeleteRepository(ctx context.Context, req *registryv1.Dele
 func (mr *MockServiceMockRecorder) DeleteRepository(ctx, req any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepository", reflect.TypeOf((*MockService)(nil).DeleteRepository), ctx, req)
+}
+
+// DeleteRepositoryCachedPackage mocks base method.
+func (m *MockService) DeleteRepositoryCachedPackage(ctx context.Context, req *registryv1.DeleteRepositoryCachedPackageRequest) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepositoryCachedPackage", ctx, req)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepositoryCachedPackage indicates an expected call of DeleteRepositoryCachedPackage.
+func (mr *MockServiceMockRecorder) DeleteRepositoryCachedPackage(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepositoryCachedPackage", reflect.TypeOf((*MockService)(nil).DeleteRepositoryCachedPackage), ctx, req)
 }
 
 // GenerateSDK mocks base method.
@@ -187,6 +216,21 @@ func (mr *MockServiceMockRecorder) GetRepository(ctx, req any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepository", reflect.TypeOf((*MockService)(nil).GetRepository), ctx, req)
 }
 
+// GetRepositoryCachedPackages mocks base method.
+func (m *MockService) GetRepositoryCachedPackages(ctx context.Context, req *registryv1.GetRepositoryCachedPackagesRequest) (*registryv1.GetRepositoryCachedPackagesResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRepositoryCachedPackages", ctx, req)
+	ret0, _ := ret[0].(*registryv1.GetRepositoryCachedPackagesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRepositoryCachedPackages indicates an expected call of GetRepositoryCachedPackages.
+func (mr *MockServiceMockRecorder) GetRepositoryCachedPackages(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepositoryCachedPackages", reflect.TypeOf((*MockService)(nil).GetRepositoryCachedPackages), ctx, req)
+}
+
 // HasProtoFiles mocks base method.
 func (m *MockService) HasProtoFiles(ctx context.Context, repoPath, commitHash string) (bool, error) {
 	m.ctrl.T.Helper()
@@ -214,6 +258,21 @@ func (m *MockService) ProcessSdkTrigger(ctx context.Context, repositoryId, repoP
 func (mr *MockServiceMockRecorder) ProcessSdkTrigger(ctx, repositoryId, repoPath any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProcessSdkTrigger", reflect.TypeOf((*MockService)(nil).ProcessSdkTrigger), ctx, repositoryId, repoPath)
+}
+
+// RefreshRepositoryCachedPackage mocks base method.
+func (m *MockService) RefreshRepositoryCachedPackage(ctx context.Context, req *registryv1.RefreshRepositoryCachedPackageRequest) (*registryv1.CachedPackage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RefreshRepositoryCachedPackage", ctx, req)
+	ret0, _ := ret[0].(*registryv1.CachedPackage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RefreshRepositoryCachedPackage indicates an expected call of RefreshRepositoryCachedPackage.
+func (mr *MockServiceMockRecorder) RefreshRepositoryCachedPackage(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RefreshRepositoryCachedPackage", reflect.TypeOf((*MockService)(nil).RefreshRepositoryCachedPackage), ctx, req)
 }
 
 // TriggerSdkGeneration mocks base method.

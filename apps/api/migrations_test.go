@@ -47,7 +47,7 @@ func TestMigrations(t *testing.T) {
 		version, dirty, err := m.Version()
 		assert.NoError(t, err)
 		assert.False(t, dirty)
-		assert.Equal(t, uint(21), version, "Expected migration version to be 21")
+		assert.Equal(t, uint(22), version, "Expected migration version to be 22")
 	})
 
 	t.Run("idempotent - running migrations twice should not fail", func(t *testing.T) {
@@ -110,6 +110,7 @@ func TestMigrations(t *testing.T) {
 			"sdk_preferences",
 			"password_reset_tokens",
 			"sdk_generation_jobs",
+			"repository_cached_packages",
 		}
 
 		for _, tableName := range expectedTables {
@@ -744,6 +745,7 @@ func TestMigrations(t *testing.T) {
 			"sdk_preferences",
 			"password_reset_tokens",
 			"sdk_generation_jobs",
+			"repository_cached_packages",
 		}
 
 		for _, tableName := range expectedTables {
@@ -1447,7 +1449,7 @@ func TestMigrations(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, exists, "search_items view should exist before rollback")
 
-		err = m.Steps(-8)
+		err = m.Migrate(13)
 		require.NoError(t, err)
 
 		err = conn.QueryRow(context.Background(),
@@ -1470,6 +1472,62 @@ func TestMigrations(t *testing.T) {
 	})
 
 	t.Run("backfill and roll back resource slugs", testResourceSlugMigration)
+	t.Run("repository cached packages", testCachedPackagesMigration)
+}
+
+func testCachedPackagesMigration(t *testing.T) {
+	ctx := context.Background()
+	container := setupPostgresContainer(t)
+	t.Cleanup(func() { require.NoError(t, container.Terminate(ctx)) })
+	connString, err := container.ConnectionString(ctx)
+	require.NoError(t, err)
+	m := setupMigration(t, connString)
+	t.Cleanup(func() { _, _ = m.Close() })
+	require.NoError(t, m.Migrate(22))
+	conn, err := pgx.Connect(ctx, connString)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close(ctx) })
+
+	var columns, indexes []string
+	require.NoError(t, conn.QueryRow(ctx, `SELECT array_agg(column_name::text ORDER BY ordinal_position)
+		FROM information_schema.columns WHERE table_name = 'repository_cached_packages'`).Scan(&columns))
+	require.Equal(t, []string{"id", "repository_id", "module_name", "ref", "commit_hash", "digest",
+		"transitive_deps", "source", "status", "error_message", "last_synced_at", "created_at", "updated_at"}, columns)
+	require.NoError(t, conn.QueryRow(ctx, `SELECT array_agg(indexname::text) FROM pg_indexes
+		WHERE tablename = 'repository_cached_packages'`).Scan(&indexes))
+	require.ElementsMatch(t, []string{"repository_cached_packages_pkey", "uq_repo_cached_pkg",
+		"idx_repo_cached_packages_repo_id", "idx_repo_cached_packages_module_ref"}, indexes)
+
+	_, err = conn.Exec(ctx, `
+		INSERT INTO users (id, username, email, password) VALUES ('u', 'owner', 'owner@example.com', 'unused');
+		INSERT INTO organizations (id, name, slug, created_by) VALUES ('o', 'Org', 'org', 'u');
+		INSERT INTO repositories (id, name, slug, organization_id, path, created_by)
+			VALUES ('a', 'A', 'a', 'o', '/a', 'u'), ('b', 'B', 'b', 'o', '/b', 'u');
+		INSERT INTO repository_cached_packages (id, repository_id, module_name)
+			VALUES ('first', 'a', 'buf.build/org/example'), ('second', 'b', 'buf.build/org/example')`)
+	require.NoError(t, err)
+	for _, tc := range []struct{ sql, code string }{
+		{`INSERT INTO repository_cached_packages (id, repository_id, module_name)
+			VALUES ('dup', 'a', 'buf.build/org/example')`, "23505"},
+		{`INSERT INTO repository_cached_packages (id, repository_id, module_name)
+			VALUES ('orphan', 'missing', 'buf.build/org/example')`, "23503"},
+		{`UPDATE repository_cached_packages SET source = 'other'`, "23514"},
+		{`UPDATE repository_cached_packages SET status = 'other'`, "23514"},
+	} {
+		_, err = conn.Exec(ctx, tc.sql)
+		var pgErr *pgconn.PgError
+		require.ErrorAs(t, err, &pgErr)
+		require.Equal(t, tc.code, pgErr.Code)
+	}
+	_, err = conn.Exec(ctx, `DELETE FROM repositories WHERE id = 'a'`)
+	require.NoError(t, err)
+	var ids []string
+	require.NoError(t, conn.QueryRow(ctx, `SELECT array_agg(id::text) FROM repository_cached_packages`).Scan(&ids))
+	require.Equal(t, []string{"second"}, ids)
+	require.NoError(t, m.Steps(-1))
+	var removed bool
+	require.NoError(t, conn.QueryRow(ctx, `SELECT to_regclass('repository_cached_packages') IS NULL`).Scan(&removed))
+	require.True(t, removed)
 }
 
 func testResourceSlugMigration(t *testing.T) {

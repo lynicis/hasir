@@ -3,6 +3,7 @@ package sdkgenerator
 import (
 	"bytes"
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,39 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestCommandRunnerWithEnv(t *testing.T) {
+	runner := NewDefaultCommandRunner()
+	original := os.Getenv("BUF_CACHE_DIR")
+	ctx := WithEnv(t.Context(), "BUF_CACHE_DIR=/default", "GOMODCACHE=/go", "npm_config_cache=/npm")
+	for _, org := range []string{"one", "two"} {
+		t.Run(org, func(t *testing.T) {
+			t.Parallel()
+			job := WithEnv(ctx, "BUF_CACHE_DIR=/"+org, "BUF_TOKEN="+org)
+			args := []string{"-c", `printf '%s' "$BUF_CACHE_DIR:$BUF_TOKEN:$GOMODCACHE:$npm_config_cache"`}
+			want := "/" + org + ":" + org + ":/go:/npm"
+			dir := t.TempDir()
+			for _, run := range []func(context.Context, string, []string, string) ([]byte, error){runner.Run, runner.RunCombined} {
+				out, err := run(job, "sh", args, dir)
+				require.NoError(t, err)
+				assert.Equal(t, want, string(out))
+			}
+			var out bytes.Buffer
+			require.NoError(t, runner.Stream(job, "sh", args, dir, nil, &out, nil))
+			assert.Equal(t, want, out.String())
+			require.NoError(t, runner.Pipe(job, "sh", []string{"-c", `echo "$BUF_CACHE_DIR"`}, dir,
+				"sh", []string{"-c", `read dir && test "$dir" = "/$BUF_TOKEN"`}, dir))
+			assert.Equal(t, original, os.Getenv("BUF_CACHE_DIR"))
+		})
+	}
+	mock := NewMockCommandRunner()
+	mock.RunFunc = func(ctx context.Context, name string, args []string, dir string) ([]byte, error) {
+		assert.Contains(t, command(ctx, name, args, dir).Environ(), "BUF_CACHE_DIR=/default")
+		return nil, nil
+	}
+	_, err := mock.Run(ctx, "buf", nil, t.TempDir())
+	require.NoError(t, err)
+}
 
 func TestDefaultCommandRunner(t *testing.T) {
 	runner := NewDefaultCommandRunner()

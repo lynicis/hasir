@@ -53,3 +53,23 @@ export const getFilePreview = RegistryService.method.getFilePreview;
  * @generated from rpc registry.v1.RegistryService.UpdateSdkPreferences
  */
 export const updateSdkPreferences = RegistryService.method.updateSdkPreferences;
+
+/**
+ * @generated from rpc registry.v1.RegistryService.GetRepositoryCachedPackages
+ */
+export const getRepositoryCachedPackages = RegistryService.method.getRepositoryCachedPackages;
+
+/**
+ * @generated from rpc registry.v1.RegistryService.CacheRepositoryPackage
+ */
+export const cacheRepositoryPackage = RegistryService.method.cacheRepositoryPackage;
+
+/**
+ * @generated from rpc registry.v1.RegistryService.RefreshRepositoryCachedPackage
+ */
+export const refreshRepositoryCachedPackage = RegistryService.method.refreshRepositoryCachedPackage;
+
+/**
+ * @generated from rpc registry.v1.RegistryService.DeleteRepositoryCachedPackage
+ */
+export const deleteRepositoryCachedPackage = RegistryService.method.deleteRepositoryCachedPackage;

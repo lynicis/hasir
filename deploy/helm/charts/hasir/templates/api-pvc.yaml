@@ -46,4 +46,20 @@ spec:
   {{- if .Values.api.persistence.storageClass }}
   storageClassName: {{ .Values.api.persistence.storageClass | quote }}
   {{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: '{{ include "hasir.api.fullname" . }}-buf-cache'
+  labels:
+    {{- include "hasir.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.api.persistence.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.api.persistence.size.bufCache | quote }}
+  {{- if .Values.api.persistence.storageClass }}
+  storageClassName: {{ .Values.api.persistence.storageClass | quote }}
+  {{- end }}
 {{- end }}

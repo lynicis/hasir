@@ -8,11 +8,11 @@ import {
   CardTitle,
 } from "@hasir/ui/components/card"
 import { getRecentCommit } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
-import { Alert, AlertDescription, AlertTitle } from "@hasir/ui/components/alert"
 import {
   RegistryService,
   SDK,
 } from "@hasir/proto/gen/js/registry/v1/registry_pb"
+import { Alert, AlertDescription, AlertTitle } from "@hasir/ui/components/alert"
 import { useContext, useEffect, useMemo, useState } from "react"
 import { Skeleton } from "@hasir/ui/components/skeleton"
 import { useQuery } from "@connectrpc/connect-query"
@@ -24,9 +24,9 @@ import { toast } from "sonner"
 
 import { SdkInstallGuideDialog } from "@/components/sdk-install-guide-dialog"
 import { RepositoryContext } from "@/lib/repository-context"
+import { useRepositoryId } from "@/lib/resource-address"
 import { SdkUrls } from "@/components/sdk-urls"
 import { customRetry } from "@/lib/query-retry"
-import { useRepositoryId } from "@/lib/resource-address"
 import { useClient } from "@/lib/use-client"
 
 interface SdkOption {

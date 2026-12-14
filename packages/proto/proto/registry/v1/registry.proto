@@ -146,6 +146,77 @@ message GetFilePreviewResponse {
   int64 size = 3;
 }
 
+enum CachedPackageSource {
+  CACHED_PACKAGE_SOURCE_UNSPECIFIED = 0;
+  CACHED_PACKAGE_SOURCE_AUTO = 1;
+  CACHED_PACKAGE_SOURCE_MANUAL = 2;
+  CACHED_PACKAGE_SOURCE_SEEDED = 3;
+}
+
+enum CachedPackageStatus {
+  CACHED_PACKAGE_STATUS_UNSPECIFIED = 0;
+  CACHED_PACKAGE_STATUS_CACHED = 1;
+  CACHED_PACKAGE_STATUS_SYNCING = 2;
+  CACHED_PACKAGE_STATUS_FAILED = 3;
+}
+
+message CachedPackageDependency {
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+  string commit = 2 [(buf.validate.field).string.min_len = 1];
+  string digest = 3 [(buf.validate.field).string.min_len = 1];
+}
+
+message CachedPackage {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string repository_id = 2 [(buf.validate.field).string.uuid = true];
+  string module_name = 3 [(buf.validate.field).string.min_len = 1];
+  string ref = 4 [(buf.validate.field).string.max_len = 255];
+  string commit = 5 [(buf.validate.field).string.max_len = 64];
+  string digest = 6 [(buf.validate.field).string.max_len = 256];
+  repeated CachedPackageDependency transitive_deps = 7 [(buf.validate.field).repeated.items.required = true];
+  CachedPackageSource source = 8 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  CachedPackageStatus status = 9 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string error_message = 10 [(buf.validate.field).string.min_len = 1];
+  google.protobuf.Timestamp last_synced_at = 11 [(buf.validate.field).timestamp.gte = {seconds: 0}];
+}
+
+message GetRepositoryCachedPackagesRequest {
+  string repository_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetRepositoryCachedPackagesResponse {
+  repeated CachedPackage packages = 1 [(buf.validate.field).repeated.items.required = true];
+}
+
+message CacheRepositoryPackageRequest {
+  string repository_id = 1 [(buf.validate.field).string.uuid = true];
+  string module_name = 2 [(buf.validate.field).string = {
+    max_len: 255
+    pattern: "^buf\\.build/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"
+  }];
+  // Empty selects the module's default label.
+  string ref = 3 [(buf.validate.field).string = {
+    max_len: 255
+    pattern: "^([a-zA-Z0-9][a-zA-Z0-9._/-]*)?$"
+  }];
+}
+
+message RefreshRepositoryCachedPackageRequest {
+  string repository_id = 1 [(buf.validate.field).string.uuid = true];
+  string package_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteRepositoryCachedPackageRequest {
+  string repository_id = 1 [(buf.validate.field).string.uuid = true];
+  string package_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
 service RegistryService {
   rpc CreateRepository(CreateRepositoryRequest) returns (google.protobuf.Empty);
   rpc GetRepositories(GetRepositoriesRequest) returns (GetRepositoriesResponse) {
@@ -173,6 +244,18 @@ service RegistryService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   rpc UpdateSdkPreferences(UpdateSdkPreferencesRequest) returns (google.protobuf.Empty) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc GetRepositoryCachedPackages(GetRepositoryCachedPackagesRequest) returns (GetRepositoryCachedPackagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc CacheRepositoryPackage(CacheRepositoryPackageRequest) returns (CachedPackage) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc RefreshRepositoryCachedPackage(RefreshRepositoryCachedPackageRequest) returns (CachedPackage) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc DeleteRepositoryCachedPackage(DeleteRepositoryCachedPackageRequest) returns (google.protobuf.Empty) {
     option idempotency_level = IDEMPOTENT;
   }
 }

@@ -1,7 +1,7 @@
 "use client"
 
-import { useParams } from "next/navigation"
 import { createContext, useContext } from "react"
+import { useParams } from "next/navigation"
 
 export interface ResourceAddress {
   organizationId?: string

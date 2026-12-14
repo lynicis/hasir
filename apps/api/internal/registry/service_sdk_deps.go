@@ -5,9 +5,11 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/goccy/go-json"
 	"go.uber.org/zap"
@@ -122,6 +124,21 @@ func (s *service) installSdkDependencies(ctx context.Context, sdkRepoPath string
 
 func (s *service) installGoDependencies(ctx context.Context, sdkRepoPath string, organizationId, repositoryId, commitHash, sdkDirName string) error {
 	runner := s.commandRunner()
+	if s.cfg != nil {
+		if path := s.cfg.SdkGeneration.GoModCachePath; path != "" {
+			abs, err := filepath.Abs(path)
+			if err != nil {
+				return err
+			}
+			ctx = sdkgenerator.WithEnv(ctx, "GOMODCACHE="+abs)
+		}
+		if s.cfg.SdkGeneration.OfflineMode {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			ctx = sdkgenerator.WithEnv(ctx, "GOPROXY=off", "GONOPROXY=none", "GOSUMDB=off", "GOTOOLCHAIN=local")
+		}
+	}
 
 	if _, err := os.Stat(filepath.Join(sdkRepoPath, "go.mod")); os.IsNotExist(err) {
 		moduleBasePath := "localhost"
@@ -182,17 +199,38 @@ func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string)
 		zap.L().Debug("package.json initialized", zap.String("path", sdkRepoPath))
 	}
 
+	depcheck := "npx"
 	depcheckArgs := []string{"--yes", "depcheck", "--json"}
+	if s.cfg != nil && s.cfg.SdkGeneration.NpmCachePath != "" {
+		abs, err := filepath.Abs(s.cfg.SdkGeneration.NpmCachePath)
+		if err != nil {
+			return err
+		}
+		ctx = sdkgenerator.WithEnv(ctx, "npm_config_cache="+abs)
+	}
+	offline := s.cfg != nil && s.cfg.SdkGeneration.OfflineMode
+	if offline {
+		path, err := exec.LookPath("depcheck")
+		if err != nil {
+			zap.L().Warn("skipping offline JS dependency detection: depcheck not installed")
+			return nil
+		}
+		depcheck, depcheckArgs = path, []string{"--json"}
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		ctx = sdkgenerator.WithEnv(ctx, "npm_config_offline=true")
+	}
 
 	var stdout, stderr []byte
 	var depErr error
 	if streamRunner, ok := runner.(sdkgenerator.StreamRunner); ok {
 		var outBuf, errBuf bytes.Buffer
-		depErr = streamRunner.Stream(ctx, "npx", depcheckArgs, sdkRepoPath, nil, &outBuf, &errBuf)
+		depErr = streamRunner.Stream(ctx, depcheck, depcheckArgs, sdkRepoPath, nil, &outBuf, &errBuf)
 		stdout = outBuf.Bytes()
 		stderr = errBuf.Bytes()
 	} else {
-		stdout, depErr = runner.RunCombined(ctx, "npx", depcheckArgs, sdkRepoPath)
+		stdout, depErr = runner.RunCombined(ctx, depcheck, depcheckArgs, sdkRepoPath)
 	}
 
 	depResult, err := parseDepcheckOutput(stdout)
@@ -218,7 +256,11 @@ func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string)
 		}
 		slices.Sort(packages)
 
-		args := append([]string{"install", "--save"}, packages...)
+		args := []string{"install", "--save"}
+		if offline {
+			args = append(args, "--offline", "--ignore-scripts", "--no-audit")
+		}
+		args = append(args, packages...)
 		if output, err := runner.RunCombined(ctx, "npm", args, sdkRepoPath); err != nil {
 			return fmt.Errorf("npm install failed: %w: %s", err, string(output))
 		}
