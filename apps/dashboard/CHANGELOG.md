@@ -1,5 +1,15 @@
 # hasir-dashboard
 
+## 1.5.0
+
+### Minor Changes
+
+- 02e85ac: Cache verified Buf Schema Registry modules within each organization so repositories can generate SDKs and documentation offline using local plugins. Manage cached packages in the Dashboard and configure persistent cache storage in Helm.
+
+### Patch Changes
+
+- 1637c43: Pin transitive `cross-spawn`, `ws`, `terser` and `minimatch` to patched releases via root overrides so `bun audit` (and the CodeQL Go job that shells out to `make vuln`) no longer fails on known advisories.
+
 ## 1.4.2
 
 ### Patch Changes
