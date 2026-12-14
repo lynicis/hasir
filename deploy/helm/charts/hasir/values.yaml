@@ -106,6 +106,9 @@ secrets:
 # Bitnami PostgreSQL subchart configuration
 postgresql:
   enabled: true
+  image:
+    # shortcut: archived image for the pinned chart, switch to a maintained image when upgrading the dependency
+    repository: bitnamilegacy/postgresql
   auth:
     database: hasir
     username: hasir
