@@ -21,7 +21,8 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "deploy/*"
+    "deploy/*",
+    "deploy/helm/charts/hasir"
   ],
   "scripts": {
     "build": "turbo run build",

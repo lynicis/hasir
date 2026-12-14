@@ -1,5 +1,14 @@
 "use client"
 
+import {
+  ArrowLeft,
+  Book,
+  Files,
+  GitCommit,
+  Package,
+  Settings,
+  Wrench,
+} from "lucide-react"
 import { getRepository } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
 import {
   Card,
@@ -7,14 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@hasir/ui/components/card"
-import {
-  ArrowLeft,
-  Book,
-  Files,
-  GitCommit,
-  Settings,
-  Wrench,
-} from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { Code, ConnectError } from "@connectrpc/connect"
 import { Skeleton } from "@hasir/ui/components/skeleton"
@@ -23,12 +24,12 @@ import { Button } from "@hasir/ui/components/button"
 import { useEffect, useMemo } from "react"
 import { toast } from "sonner"
 
+import { useRepositoryBasePath, useRepositoryId } from "@/lib/resource-address"
 import { type OrganizationRepository } from "@/components/repository-item"
 import { reverseVisibilityMapper } from "@/lib/visibility-mapper"
+import { repositoryTabFromPath } from "@/lib/repository-tabs"
 import { RepositoryContext } from "@/lib/repository-context"
 import { CloneUrls } from "@/components/clone-urls"
-import { useRepositoryBasePath, useRepositoryId } from "@/lib/resource-address"
-import { repositoryTabFromPath } from "@/lib/repository-tabs"
 import { customRetry } from "@/lib/query-retry"
 
 export function RepositoryShell({ children }: { children: React.ReactNode }) {
@@ -113,6 +114,12 @@ export function RepositoryShell({ children }: { children: React.ReactNode }) {
       href: `${basePath}/sdk-preferences`,
     },
     {
+      id: "cached-packages" as const,
+      label: "Cached Packages",
+      icon: Package,
+      href: `${basePath}/cached-packages`,
+    },
+    {
       id: "settings" as const,
       label: "Settings",
       icon: Settings,
@@ -180,6 +187,7 @@ export function RepositoryShell({ children }: { children: React.ReactNode }) {
                 return (
                   <button
                     key={tab.id}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => handleNavigate(tab.href)}
                     className={`flex w-full items-center gap-3 rounded-none px-3 py-2.5 font-mono text-sm font-medium tracking-[0.06em] uppercase transition-colors ${
                       isActive

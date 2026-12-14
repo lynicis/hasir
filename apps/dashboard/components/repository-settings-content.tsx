@@ -11,11 +11,11 @@ import { getRepository } from "@hasir/proto/gen/js/registry/v1/registry-Registry
 import { RegistryService } from "@hasir/proto/gen/js/registry/v1/registry_pb"
 import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb"
 import { Code, ConnectError } from "@connectrpc/connect"
-import { useRouter } from "next/navigation"
 import { AlertTriangle, Trash2 } from "lucide-react"
 import { useQuery } from "@connectrpc/connect-query"
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@hasir/ui/components/button"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import {
@@ -26,8 +26,8 @@ import { DeleteRepositoryDialog } from "@/components/delete-repository-dialog"
 import { RepositorySettingsForm } from "@/components/repository-settings-form"
 import { type OrganizationRepository } from "@/components/repository-item"
 import { useRegistryStore } from "@/stores/registry-store"
-import { customRetry } from "@/lib/query-retry"
 import { useRepositoryId } from "@/lib/resource-address"
+import { customRetry } from "@/lib/query-retry"
 import { useClient } from "@/lib/use-client"
 
 export default function RepositorySettingsContent() {

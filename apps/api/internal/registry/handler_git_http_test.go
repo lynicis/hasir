@@ -77,6 +77,30 @@ func TestGitHTTPAliases(t *testing.T) {
 	}
 }
 
+func TestGitHTTPPushLookupFailure(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	users, repos, svc := user.NewMockRepository(ctrl), NewMockRepository(ctrl), NewMockService(ctrl)
+	h := NewGitHttpHandler(svc, users, repos, t.TempDir())
+	users.EXPECT().GetUserByApiKey(gomock.Any(), t.Name()).Return(&user.UserDTO{Id: "member"}, nil).Times(3)
+	request := func(service string, status int) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/git/acme/payments.git/info/refs?service="+service, nil)
+		req.SetBasicAuth("member", t.Name())
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		assert.Equal(t, status, w.Code)
+		assert.NotContains(t, w.Body.String(), "internal failure")
+	}
+
+	request("unknown", http.StatusBadRequest)
+	lookupErr := errors.New("internal failure")
+	repos.EXPECT().GetRepositoryBySlug(gomock.Any(), "acme", "payments").Return(nil, lookupErr)
+	request(gitReceivePack, http.StatusInternalServerError)
+	repos.EXPECT().GetRepositoryBySlug(gomock.Any(), "acme", "payments").Return(&RepositoryDTO{Id: gitAddressTestID}, nil)
+	svc.EXPECT().ValidateSshAccess(gomock.Any(), "member", filepath.Join(h.reposPath, gitAddressTestID), SshOperationWrite).Return(false, lookupErr)
+	request(gitReceivePack, http.StatusInternalServerError)
+}
+
 func TestGitHTTPUnavailableReadableAddress(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	users, repos, svc := user.NewMockRepository(ctrl), NewMockRepository(ctrl), NewMockService(ctrl)

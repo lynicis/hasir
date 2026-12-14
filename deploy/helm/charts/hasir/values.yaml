@@ -10,7 +10,7 @@ api:
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
     tag: "1.4.0"
-  
+
   service:
     type: ClusterIP
     port: 8080
@@ -18,7 +18,7 @@ api:
       type: LoadBalancer
       port: 2222
       # nodePort: 32222 # If service type is NodePort
-  
+
   persistence:
     enabled: true
     storageClass: ""
@@ -27,6 +27,8 @@ api:
       sshKeys: 1Gi
       repos: 5Gi
       sdk: 5Gi
+      # Size for all organizations' cached BSR revisions, including transitive dependencies.
+      bufCache: 5Gi
 
   resources: {}
     # limits:
@@ -104,6 +106,9 @@ secrets:
 # Bitnami PostgreSQL subchart configuration
 postgresql:
   enabled: true
+  image:
+    # shortcut: archived image for the pinned chart, switch to a maintained image when upgrading the dependency
+    repository: bitnamilegacy/postgresql
   auth:
     database: hasir
     username: hasir

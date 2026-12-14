@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
+import { render, screen } from "@testing-library/react"
 
 import {
   ResourceAddressProvider,

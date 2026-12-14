@@ -29,11 +29,11 @@
     },
     "apps/api": {
       "name": "hasir-api",
-      "version": "1.4.0",
+      "version": "1.4.1",
     },
     "apps/dashboard": {
       "name": "hasir-dashboard",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "dependencies": {
         "@bufbuild/protobuf": "^2.17.0",
         "@connectrpc/connect": "^2.3.0",
@@ -123,6 +123,10 @@
     },
     "deploy/helm": {
       "name": "@hasir/helm",
+    },
+    "deploy/helm/charts/hasir": {
+      "name": "hasir-helm",
+      "version": "1.0.0",
     },
     "packages/eslint-config": {
       "name": "@hasir/eslint-config",
@@ -1578,6 +1582,8 @@
     "hasir-api": ["hasir-api@workspace:apps/api"],
 
     "hasir-dashboard": ["hasir-dashboard@workspace:apps/dashboard"],
+
+    "hasir-helm": ["hasir-helm@workspace:deploy/helm/charts/hasir"],
 
     "hasir-landing": ["hasir-landing@workspace:apps/landing"],
 

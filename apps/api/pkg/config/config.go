@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"fmt"
 	"log/slog"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/getsops/sops/v3/decrypt"
 	stdjson "github.com/goccy/go-json"
@@ -78,14 +80,45 @@ type SshConfig struct {
 }
 
 type SdkGenerationConfig struct {
-	WorkerCount      int               `koanf:"workerCount"`
-	PollInterval     string            `koanf:"pollInterval"`
-	OutputPath       string            `koanf:"outputPath"`
-	ModuleBasePath   string            `koanf:"moduleBasePath"`
-	BufToken         string            `koanf:"bufToken" sops:"secret"`
-	BufBinaryPath    string            `koanf:"bufBinaryPath"`
-	CustomBsrModules map[string]string `koanf:"customBsrModules"`
+	WorkerCount         int               `koanf:"workerCount"`
+	PollInterval        string            `koanf:"pollInterval"`
+	OutputPath          string            `koanf:"outputPath"`
+	ModuleBasePath      string            `koanf:"moduleBasePath"`
+	BufToken            string            `koanf:"bufToken" sops:"secret"`
+	BufBinaryPath       string            `koanf:"bufBinaryPath"`
+	CachePath           string            `koanf:"cachePath"`
+	CacheTtl            string            `koanf:"cacheTtl"`
+	PluginMode          string            `koanf:"pluginMode"`
+	PluginChecksumsPath string            `koanf:"pluginChecksumsPath"`
+	OfflineMode         bool              `koanf:"offlineMode"`
+	GoModCachePath      string            `koanf:"goModCachePath"`
+	NpmCachePath        string            `koanf:"npmCachePath"`
+	CustomBsrModules    map[string]string `koanf:"customBsrModules"`
 }
+
+func (sdk SdkGenerationConfig) GetCachePath() string {
+	return cmp.Or(sdk.CachePath, "./cache/buf")
+}
+
+func (sdk SdkGenerationConfig) GetCacheTtl() time.Duration {
+	ttl, err := time.ParseDuration(sdk.CacheTtl)
+	if err != nil || ttl < 0 {
+		return 24 * time.Hour
+	}
+	return ttl
+}
+
+func (sdk SdkGenerationConfig) GetPluginMode() string {
+	return cmp.Or(sdk.PluginMode, "auto")
+}
+
+func (sdk SdkGenerationConfig) GetPluginChecksumsPath() string {
+	return cmp.Or(sdk.PluginChecksumsPath, "/usr/local/share/hasir/plugin-checksums.json")
+}
+
+func (sdk SdkGenerationConfig) GetOfflineMode() bool      { return sdk.OfflineMode }
+func (sdk SdkGenerationConfig) GetGoModCachePath() string { return sdk.GoModCachePath }
+func (sdk SdkGenerationConfig) GetNpmCachePath() string   { return sdk.NpmCachePath }
 
 func (sdk SdkGenerationConfig) GetModuleBasePath() string {
 	if sdk.ModuleBasePath != "" {

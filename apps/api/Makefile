@@ -19,6 +19,7 @@ test:
 	go test -count=1 -coverprofile=coverage.out -covermode=atomic ./...
 
 generate-mocks:
+	$(MOCKGEN) -package=sdkgenerator -destination=pkg/sdkgenerator/buf_cache_mock_test.go -source=pkg/sdkgenerator/buf_cache.go
 	$(MOCKGEN) -package=user -destination=internal/user/service_mock.go -source=internal/user/service.go
 	$(MOCKGEN) -package=user -destination=internal/user/repository_mock.go -source=internal/user/repository.go
 	$(MOCKGEN) -package=registry -destination=internal/registry/service_mock.go -source=internal/registry/service.go

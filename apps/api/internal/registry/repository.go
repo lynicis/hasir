@@ -7,6 +7,11 @@ import (
 )
 
 type Repository interface {
+	ListCachedPackages(ctx context.Context, repositoryId string) ([]CachedPackageDTO, error)
+	UpsertCachedPackage(ctx context.Context, record CachedPackageDTO) (*CachedPackageDTO, error)
+	GetCachedPackageById(ctx context.Context, repositoryId, packageId string) (*CachedPackageDTO, error)
+	DeleteCachedPackage(ctx context.Context, repositoryId, packageId string) error
+	FindOrgSeedPackage(ctx context.Context, organizationId, repositoryId, name, ref string) (*CachedPackageDTO, error)
 	CreateRepository(ctx context.Context, repo *RepositoryDTO) error
 	GetRepositoryByName(ctx context.Context, name string) (*RepositoryDTO, error)
 	GetRepositoryById(ctx context.Context, id string) (*RepositoryDTO, error)
