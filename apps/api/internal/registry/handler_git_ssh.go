@@ -60,14 +60,14 @@ func (h *GitSshHandler) HandleSession(session ssh.Session, userId string) error 
 	if err != nil || len(parts) != 2 {
 		return errors.New("invalid Git command format")
 	}
-	gitCmd := parts[0]
 	address := strings.TrimPrefix(parts[1], "/")
+	var gitCmd string
 	var operation SshOperation
-	switch gitCmd {
+	switch parts[0] {
 	case gitUploadPack:
-		operation = SshOperationRead
+		gitCmd, operation = gitUploadPack, SshOperationRead
 	case gitReceivePack:
-		operation = SshOperationWrite
+		gitCmd, operation = gitReceivePack, SshOperationWrite
 	default:
 		return errors.New("unsupported Git command")
 	}

@@ -44,8 +44,12 @@ func (h *GitHttpHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	gitCommand := endpoint
 	if endpoint == gitInfoRefs {
-		gitCommand = r.URL.Query().Get("service")
-		if gitCommand != gitUploadPack && gitCommand != gitReceivePack {
+		switch r.URL.Query().Get("service") {
+		case gitUploadPack:
+			gitCommand = gitUploadPack
+		case gitReceivePack:
+			gitCommand = gitReceivePack
+		default:
 			http.Error(w, "Invalid service", http.StatusBadRequest)
 			return
 		}
