@@ -29,6 +29,10 @@ const DefaultReposPath = "./repos"
 type Service interface {
 	SdkGenerator
 	SdkTriggerProcessor
+	GetRepositoryCachedPackages(ctx context.Context, req *registryv1.GetRepositoryCachedPackagesRequest) (*registryv1.GetRepositoryCachedPackagesResponse, error)
+	CacheRepositoryPackage(ctx context.Context, req *registryv1.CacheRepositoryPackageRequest) (*registryv1.CachedPackage, error)
+	RefreshRepositoryCachedPackage(ctx context.Context, req *registryv1.RefreshRepositoryCachedPackageRequest) (*registryv1.CachedPackage, error)
+	DeleteRepositoryCachedPackage(ctx context.Context, req *registryv1.DeleteRepositoryCachedPackageRequest) error
 	CreateRepository(ctx context.Context, req *registryv1.CreateRepositoryRequest) error
 	GetRepository(ctx context.Context, req *registryv1.GetRepositoryRequest) (*registryv1.Repository, error)
 	GetRepositories(ctx context.Context, organizationId *string, page, pageSize int) (*registryv1.GetRepositoriesResponse, error)
@@ -55,13 +59,14 @@ type service struct {
 	runner       sdkgenerator.CommandRunner
 	sdkRegistry  *sdkgenerator.Registry
 	bufRegistry  *sdkgenerator.Registry
+	bufCache     *sdkgenerator.BufCache
 	docGenerator *sdkgenerator.DocumentationGenerator
 }
 
 func NewService(repository Repository, orgRepo authorization.MemberRoleChecker, sdkQueue SdkGenerationQueue, cfg *config.Config) Service {
-	sdkPath := "./sdk"
-	if cfg != nil && cfg.SdkGeneration.OutputPath != "" {
-		sdkPath = cfg.SdkGeneration.OutputPath
+	var sdk config.SdkGenerationConfig
+	if cfg != nil {
+		sdk = cfg.SdkGeneration
 	}
 
 	runner := sdkgenerator.NewDefaultCommandRunner()
@@ -71,7 +76,8 @@ func NewService(repository Repository, orgRepo authorization.MemberRoleChecker, 
 		orgRepo:      orgRepo,
 		sdkQueue:     sdkQueue,
 		cfg:          cfg,
-		sdkPath:      sdkPath,
+		sdkPath:      sdk.GetOutputPath(),
+		bufCache:     sdkgenerator.NewBufCache(repository, runner, sdk),
 		runner:       runner,
 		sdkRegistry:  sdkgenerator.NewRegistry(runner),
 		bufRegistry:  sdkgenerator.NewBufRegistry(runner),

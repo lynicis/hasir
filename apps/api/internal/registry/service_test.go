@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -1357,13 +1358,11 @@ func TestService_TriggerSdkGeneration(t *testing.T) {
 		err := svc.TriggerSdkGeneration(ctx, repoID, commitHash)
 		require.NoError(t, err)
 
-		// Wait briefly for the background goroutine to finish doc generation
-		time.Sleep(300 * time.Millisecond)
-
-		// Check if documentation directory and index.md are generated
 		docFilePath := filepath.Join(sdkDir, orgID, repoID, commitHash, "docs", "index.md")
-		_, err = os.Stat(docFilePath)
-		assert.NoError(t, err, "documentation index.md should exist")
+		require.Eventually(t, func() bool {
+			info, err := os.Stat(docFilePath)
+			return err == nil && info.Size() > 0
+		}, 10*time.Second, 25*time.Millisecond, "documentation index.md should be published")
 	})
 
 	t.Run("error - failed to get repository", func(t *testing.T) {
@@ -1449,14 +1448,17 @@ func TestService_TriggerSdkGeneration(t *testing.T) {
 
 		commitHash := initGitRepoWithProtoFile(t, repoPath)
 
-		runner := sdkgenerator.NewDefaultCommandRunner()
-		svc := &service{
-			repository:   mockRepo,
-			sdkQueue:     mockQueue,
-			rootPath:     tmpDir,
-			sdkPath:      sdkDir,
-			docGenerator: sdkgenerator.NewDocumentationGenerator(runner),
-		}
+		plugin, err := exec.LookPath("protoc-gen-doc")
+		require.NoError(t, err)
+		binary, err := os.ReadFile(plugin)
+		require.NoError(t, err)
+		manifest := filepath.Join(tmpDir, "checksums.json")
+		require.NoError(t, os.WriteFile(manifest, fmt.Appendf(nil, `{"protoc-gen-doc":{"sha256":"%x"}}`, sha256.Sum256(binary)), 0o600))
+		cache := t.TempDir()
+		svc := NewService(mockRepo, nil, mockQueue, &config.Config{SdkGeneration: config.SdkGenerationConfig{
+			OfflineMode: true, PluginChecksumsPath: manifest, OutputPath: sdkDir, CachePath: cache,
+		}}).(*service)
+		svc.rootPath = tmpDir
 
 		ctx := context.Background()
 		orgID := "org-123"
@@ -1473,16 +1475,15 @@ func TestService_TriggerSdkGeneration(t *testing.T) {
 			GetSdkPreferences(ctx, repoID).
 			Return([]SdkPreferencesDTO{}, nil)
 
-		err := svc.TriggerSdkGeneration(ctx, repoID, commitHash)
+		err = svc.TriggerSdkGeneration(ctx, repoID, commitHash)
 		require.NoError(t, err)
 
-		// Wait briefly for the background goroutine to finish doc generation
-		time.Sleep(300 * time.Millisecond)
-
-		// Check if documentation directory and index.md are generated
 		docFilePath := filepath.Join(sdkDir, orgID, repoID, commitHash, "docs", "index.md")
-		_, err = os.Stat(docFilePath)
-		assert.NoError(t, err, "documentation index.md should exist")
+		require.Eventually(t, func() bool {
+			info, err := os.Stat(docFilePath)
+			return err == nil && info.Size() > 0
+		}, 10*time.Second, 25*time.Millisecond, "documentation index.md should be published")
+		require.DirExists(t, filepath.Join(cache, orgID))
 	})
 }
 
@@ -1993,7 +1994,7 @@ func TestService_GenerateDocumentation(t *testing.T) {
 		commitHash := "abc123"
 		orgID := "org-123"
 
-		err := svc.GenerateDocumentation(ctx, repoID, commitHash, tmpDir, orgID)
+		err := svc.GenerateDocumentation(ctx, &RepositoryDTO{Id: repoID, OrganizationId: orgID}, commitHash, tmpDir)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "no proto files found")
 	})
@@ -2010,7 +2011,7 @@ func TestService_GenerateDocumentation(t *testing.T) {
 		commitHash := "abc123"
 		orgID := "org-123"
 
-		err := svc.GenerateDocumentation(ctx, repoID, commitHash, "/nonexistent/path", orgID)
+		err := svc.GenerateDocumentation(ctx, &RepositoryDTO{Id: repoID, OrganizationId: orgID}, commitHash, "/nonexistent/path")
 		require.Error(t, err)
 	})
 
@@ -2030,7 +2031,7 @@ func TestService_GenerateDocumentation(t *testing.T) {
 			docGenerator: sdkgenerator.NewDocumentationGenerator(mockRunner),
 		}
 
-		err := svc.GenerateDocumentation(context.Background(), repoID, commitHash, "/nonexistent/path", orgID)
+		err := svc.GenerateDocumentation(context.Background(), &RepositoryDTO{Id: repoID, OrganizationId: orgID}, commitHash, "/nonexistent/path")
 		require.NoError(t, err)
 		assert.Empty(t, mockRunner.Calls)
 	})

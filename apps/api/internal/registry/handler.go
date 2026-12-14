@@ -109,6 +109,49 @@ func (h *handler) UpdateSdkPreferences(
 	return connect.NewResponse(new(emptypb.Empty)), nil
 }
 
+func (h *handler) GetRepositoryCachedPackages(
+	ctx context.Context,
+	req *connect.Request[registryv1.GetRepositoryCachedPackagesRequest],
+) (*connect.Response[registryv1.GetRepositoryCachedPackagesResponse], error) {
+	resp, err := h.service.GetRepositoryCachedPackages(ctx, req.Msg)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (h *handler) CacheRepositoryPackage(
+	ctx context.Context,
+	req *connect.Request[registryv1.CacheRepositoryPackageRequest],
+) (*connect.Response[registryv1.CachedPackage], error) {
+	pkg, err := h.service.CacheRepositoryPackage(ctx, req.Msg)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(pkg), nil
+}
+
+func (h *handler) RefreshRepositoryCachedPackage(
+	ctx context.Context,
+	req *connect.Request[registryv1.RefreshRepositoryCachedPackageRequest],
+) (*connect.Response[registryv1.CachedPackage], error) {
+	pkg, err := h.service.RefreshRepositoryCachedPackage(ctx, req.Msg)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(pkg), nil
+}
+
+func (h *handler) DeleteRepositoryCachedPackage(
+	ctx context.Context,
+	req *connect.Request[registryv1.DeleteRepositoryCachedPackageRequest],
+) (*connect.Response[emptypb.Empty], error) {
+	if err := h.service.DeleteRepositoryCachedPackage(ctx, req.Msg); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(new(emptypb.Empty)), nil
+}
+
 func (h *handler) GetCommits(
 	ctx context.Context,
 	req *connect.Request[registryv1.GetCommitsRequest],

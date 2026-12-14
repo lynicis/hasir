@@ -44,3 +44,19 @@ export const getFilePreview: typeof RegistryService["method"]["getFilePreview"];
  * @generated from rpc registry.v1.RegistryService.UpdateSdkPreferences
  */
 export const updateSdkPreferences: typeof RegistryService["method"]["updateSdkPreferences"];
+/**
+ * @generated from rpc registry.v1.RegistryService.GetRepositoryCachedPackages
+ */
+export const getRepositoryCachedPackages: typeof RegistryService["method"]["getRepositoryCachedPackages"];
+/**
+ * @generated from rpc registry.v1.RegistryService.CacheRepositoryPackage
+ */
+export const cacheRepositoryPackage: typeof RegistryService["method"]["cacheRepositoryPackage"];
+/**
+ * @generated from rpc registry.v1.RegistryService.RefreshRepositoryCachedPackage
+ */
+export const refreshRepositoryCachedPackage: typeof RegistryService["method"]["refreshRepositoryCachedPackage"];
+/**
+ * @generated from rpc registry.v1.RegistryService.DeleteRepositoryCachedPackage
+ */
+export const deleteRepositoryCachedPackage: typeof RegistryService["method"]["deleteRepositoryCachedPackage"];

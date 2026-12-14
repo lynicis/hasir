@@ -3,6 +3,21 @@ import { describe, expect, it } from "bun:test"
 import { repositoryTabFromPath } from "./repository-tabs"
 
 describe("repositoryTabFromPath", () => {
+  it("recognizes cached packages under both repository address formats", () => {
+    for (const base of [
+      "/repository/id",
+      "/repositories/acme/cached-packages",
+    ]) {
+      expect(repositoryTabFromPath(`${base}/cached-packages`, base)).toBe(
+        "cached-packages"
+      )
+      expect(repositoryTabFromPath(base, base)).toBe("documentation")
+      expect(repositoryTabFromPath(`${base}-other/cached-packages`, base)).toBe(
+        "documentation"
+      )
+    }
+  })
+
   it("uses the tab segment after a readable base", () => {
     expect(
       repositoryTabFromPath(

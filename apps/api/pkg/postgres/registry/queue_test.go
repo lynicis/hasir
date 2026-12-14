@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -504,4 +505,108 @@ func TestProcessSdkGenerationJobs_Retry(t *testing.T) {
 	assert.Equal(t, registry.SdkGenerationJobStatusFailed, status)
 	assert.NotNil(t, errorMsg)
 	assert.GreaterOrEqual(t, int(attemptCount.Load()), 3)
+}
+
+func TestSdkTriggerJobQueue_Lifecycle(t *testing.T) {
+	repo := setupMigratedRegistry(t, "000017_create_sdk_trigger_jobs_table.up.sql")
+	ctx := t.Context()
+	pool := repo.GetConnectionPool()
+	queue := NewSdkGenerationJobQueue(pool, repo.GetTracer())
+	repository := createTestRepository(t, "trigger-jobs")
+	require.NoError(t, repo.CreateRepository(ctx, repository))
+
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	older := registry.SdkTriggerJobDTO{
+		Id: "older", RepositoryId: repository.Id, RepoPath: repository.Path,
+		Status: registry.SdkGenerationJobStatusPending, MaxAttempts: 2, CreatedAt: now.Add(-time.Minute),
+	}
+	newer := older
+	newer.Id, newer.RepoPath, newer.CreatedAt = "newer", repository.Path+"/newer", now
+	require.NoError(t, queue.EnqueueSdkTriggerJob(ctx, &newer))
+	require.NoError(t, queue.EnqueueSdkTriggerJob(ctx, &older))
+
+	t.Run("duplicate enqueue and invalid claim leave jobs pending", func(t *testing.T) {
+		err := queue.EnqueueSdkTriggerJob(t.Context(), &older)
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		require.ErrorContains(t, err, "failed to enqueue sdk trigger job")
+		jobs, err := queue.GetPendingSdkTriggerJobs(t.Context(), -1)
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		require.Nil(t, jobs)
+	})
+
+	t.Run("canceled operations return internal errors", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		err := queue.EnqueueSdkTriggerJob(ctx, &older)
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		require.ErrorContains(t, err, "failed to acquire connection")
+		jobs, err := queue.GetPendingSdkTriggerJobs(ctx, 1)
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		require.ErrorContains(t, err, "failed to acquire connection")
+		require.Nil(t, jobs)
+	})
+
+	t.Run("claims oldest first then completes or exhausts retries", func(t *testing.T) {
+		ctx := t.Context()
+		err := queue.UpdateSdkTriggerJobStatus(ctx, older.Id, registry.SdkGenerationJobStatusCompleted, nil)
+		require.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+
+		jobs, err := queue.GetPendingSdkTriggerJobs(ctx, 1)
+		require.NoError(t, err)
+		require.Len(t, jobs, 1)
+		got := jobs[0]
+		require.Equal(t, older.Id, got.Id)
+		require.Equal(t, older.RepositoryId, got.RepositoryId)
+		require.Equal(t, older.RepoPath, got.RepoPath)
+		require.Equal(t, older.MaxAttempts, got.MaxAttempts)
+		require.True(t, got.CreatedAt.Equal(older.CreatedAt))
+		require.Equal(t, registry.SdkGenerationJobStatusProcessing, got.Status)
+		require.Equal(t, 1, got.Attempts)
+		require.NotNil(t, got.ProcessedAt)
+		require.Nil(t, got.CompletedAt)
+		require.Nil(t, got.ErrorMessage)
+
+		ctrl := gomock.NewController(t)
+		processor := registry.NewMockService(ctrl)
+		checkState := func(id string, want registry.SdkGenerationJobStatus, wantAttempts int, wantError error) {
+			t.Helper()
+			var status registry.SdkGenerationJobStatus
+			var attempts int
+			var processed, completed *time.Time
+			var message *string
+			err := pool.QueryRow(ctx, `SELECT status, attempts, processed_at, completed_at, error_message
+				FROM sdk_trigger_jobs WHERE id = $1`, id).Scan(&status, &attempts, &processed, &completed, &message)
+			require.NoError(t, err)
+			require.Equal(t, want, status)
+			require.Equal(t, wantAttempts, attempts)
+			require.NotNil(t, processed)
+			if want == registry.SdkGenerationJobStatusCompleted {
+				require.NotNil(t, completed)
+				// PostgreSQL timestamps claims, but the worker timestamps completion.
+				require.WithinRange(t, *completed, now, time.Now().UTC())
+			} else {
+				require.Nil(t, completed)
+			}
+			if wantError == nil {
+				require.Nil(t, message)
+			} else {
+				require.NotNil(t, message)
+				require.Equal(t, wantError.Error(), *message)
+			}
+		}
+
+		processor.EXPECT().ProcessSdkTrigger(gomock.Any(), newer.RepositoryId, newer.RepoPath).
+			Return(assert.AnError).Times(newer.MaxAttempts)
+		queue.processSdkTriggerJobs(ctx, processor, 1)
+		checkState(older.Id, registry.SdkGenerationJobStatusProcessing, 1, nil)
+		checkState(newer.Id, registry.SdkGenerationJobStatusPending, 1, nil)
+		queue.processSdkTriggerJobs(ctx, processor, 1)
+		checkState(newer.Id, registry.SdkGenerationJobStatusFailed, 2, assert.AnError)
+
+		require.NoError(t, queue.UpdateSdkTriggerJobStatus(ctx, older.Id, registry.SdkGenerationJobStatusPending, nil))
+		processor.EXPECT().ProcessSdkTrigger(gomock.Any(), older.RepositoryId, older.RepoPath).Return(nil)
+		queue.processSdkTriggerJobs(ctx, processor, 1)
+		checkState(older.Id, registry.SdkGenerationJobStatusCompleted, 2, nil)
+		queue.processSdkTriggerJobs(ctx, processor, 1)
+	})
 }

@@ -1,11 +1,13 @@
 package registry
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/google/uuid"
@@ -17,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"hasir/api/internal/registry"
+	"hasir/api/pkg/config"
 	"hasir/api/pkg/proto"
 	registryv1 "hasir/proto/gen/go/registry/v1"
 )
@@ -55,6 +58,23 @@ func setupTestRepository(t *testing.T, connString string) (*PgRepository, *pgxpo
 	}
 
 	return repo, pool
+}
+
+func setupMigratedRegistry(t *testing.T, migrationName string) *PgRepository {
+	t.Helper()
+	container := setupPgContainer(t)
+	t.Cleanup(func() { require.NoError(t, container.Terminate(context.Background())) })
+	dsn, err := container.ConnectionString(t.Context())
+	require.NoError(t, err)
+	createRepositoriesAndMembersTables(t, dsn)
+	repo := NewPgRepository(&config.Config{PostgresConfig: config.PostgresConfig{ConnectionString: dsn}}, nil)
+	pool := repo.GetConnectionPool()
+	t.Cleanup(pool.Close)
+	migration, err := os.ReadFile(filepath.Join("../../../migrations", migrationName))
+	require.NoError(t, err)
+	_, err = pool.Exec(t.Context(), string(migration))
+	require.NoError(t, err)
+	return repo
 }
 
 func createRepositoriesTable(t *testing.T, connString string) {
@@ -2058,6 +2078,218 @@ func TestPgRepository_GetFileTree(t *testing.T) {
 			assert.True(t, node.Name == "auth" || node.Name == "user")
 			assert.Equal(t, registryv1.NodeType_NODE_TYPE_DIRECTORY, node.Type)
 			assert.Contains(t, node.Path, "src/internal/handlers/")
+		}
+	})
+}
+
+func TestPgRepository_SdkPreferences(t *testing.T) {
+	repo := setupMigratedRegistry(t, "000012_create_sdk_preferences_table.up.sql")
+	ctx := t.Context()
+	first := createTestRepository(t, "first")
+	second := createTestRepository(t, "second")
+	require.NoError(t, repo.CreateRepository(ctx, first))
+	require.NoError(t, repo.CreateRepository(ctx, second))
+
+	missing, err := repo.GetSdkPreferences(ctx, "missing")
+	require.NoError(t, err)
+	require.Empty(t, missing)
+	empty, err := repo.GetSdkPreferencesByRepositoryIds(ctx, nil)
+	require.NoError(t, err)
+	require.NotNil(t, empty)
+	require.Empty(t, empty)
+
+	goPref := registry.SdkPreferencesDTO{Id: "first-go", Sdk: registry.SdkGoProtobuf, Status: true}
+	jsPref := registry.SdkPreferencesDTO{Id: "first-js", Sdk: registry.SdkJsProtobuf, Status: true}
+	secondPref := registry.SdkPreferencesDTO{Id: "second-go", Sdk: registry.SdkGoProtobuf, Status: true}
+	require.NoError(t, repo.UpdateSdkPreferences(ctx, first.Id, []registry.SdkPreferencesDTO{goPref, jsPref}))
+	require.NoError(t, repo.UpdateSdkPreferences(ctx, second.Id, []registry.SdkPreferencesDTO{secondPref}))
+
+	before, err := repo.GetSdkPreferences(ctx, first.Id)
+	require.NoError(t, err)
+	require.Len(t, before, 2)
+
+	t.Run("disables an existing preference without replacing its identity", func(t *testing.T) {
+		disabled := registry.SdkPreferencesDTO{Id: "replacement", Sdk: goPref.Sdk, Status: false}
+		require.NoError(t, repo.UpdateSdkPreferences(t.Context(), first.Id, []registry.SdkPreferencesDTO{disabled}))
+		require.NoError(t, repo.UpdateSdkPreferences(t.Context(), first.Id, nil))
+		grouped, err := repo.GetSdkPreferencesByRepositoryIds(t.Context(), []string{first.Id, second.Id, "missing", first.Id})
+		require.NoError(t, err)
+		require.Len(t, grouped, 2)
+		require.NotContains(t, grouped, "missing")
+
+		originals := make(map[string]registry.SdkPreferencesDTO, len(before))
+		for _, pref := range before {
+			require.Equal(t, first.Id, pref.RepositoryId)
+			require.True(t, pref.Status)
+			originals[pref.Id] = pref
+		}
+		require.Contains(t, originals, goPref.Id)
+		require.Contains(t, originals, jsPref.Id)
+		require.Len(t, grouped[first.Id], 2)
+		for _, got := range grouped[first.Id] {
+			want, ok := originals[got.Id]
+			require.True(t, ok, "unexpected preference ID %q", got.Id)
+			delete(originals, got.Id)
+			if got.Id == goPref.Id {
+				require.Equal(t, goPref.Sdk, got.Sdk)
+				require.NotNil(t, want.UpdatedAt)
+				require.NotNil(t, got.UpdatedAt)
+				require.False(t, got.UpdatedAt.Before(*want.UpdatedAt))
+				want.UpdatedAt = got.UpdatedAt
+				want.Status = false
+			}
+			require.Equal(t, want, got)
+		}
+		require.Len(t, grouped[second.Id], 1)
+		got := grouped[second.Id][0]
+		require.Equal(t, secondPref.Id, got.Id)
+		require.Equal(t, second.Id, got.RepositoryId)
+		require.Equal(t, secondPref.Sdk, got.Sdk)
+		require.True(t, got.Status)
+	})
+
+	t.Run("rejects invalid enum and rolls back preceding writes", func(t *testing.T) {
+		ctx := t.Context()
+		snapshot, err := repo.GetSdkPreferences(ctx, first.Id)
+		require.NoError(t, err)
+		err = repo.UpdateSdkPreferences(ctx, first.Id, []registry.SdkPreferencesDTO{
+			goPref,
+			{Id: "bad-sdk", Sdk: "NOT_AN_SDK", Status: true},
+		})
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		require.ErrorContains(t, err, "failed to upsert sdk preference")
+		after, err := repo.GetSdkPreferences(ctx, first.Id)
+		require.NoError(t, err)
+		require.ElementsMatch(t, snapshot, after)
+	})
+}
+
+func TestPgRepository_FailureContracts(t *testing.T) {
+	repo := setupMigratedRegistry(t, "000012_create_sdk_preferences_table.up.sql")
+	ctx := t.Context()
+	first := createTestRepository(t, "Shared name")
+	first.OrganizationId = "test-org"
+	require.NoError(t, repo.CreateRepository(ctx, first))
+
+	t.Run("allocates a distinct slug in the same organization", func(t *testing.T) {
+		other := createTestRepository(t, first.Name)
+		other.OrganizationId = first.OrganizationId
+		require.NoError(t, repo.CreateRepository(t.Context(), other))
+		require.Equal(t, first.Slug+"--2", other.Slug)
+		got, err := repo.GetRepositoryById(t.Context(), other.Id)
+		require.NoError(t, err)
+		require.Equal(t, other.Slug, got.Slug)
+	})
+
+	t.Run("rejects invalid visibility without changing existing data", func(t *testing.T) {
+		ctx := t.Context()
+		invalid := createTestRepository(t, "Invalid visibility")
+		invalid.Visibility = "invalid"
+		err := repo.CreateRepository(ctx, invalid)
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		require.ErrorContains(t, err, "failed to execute insert repository query")
+		_, err = repo.GetRepositoryById(ctx, invalid.Id)
+		require.ErrorIs(t, err, ErrRepositoryNotFound)
+
+		invalid.Id = first.Id
+		err = repo.UpdateRepository(ctx, invalid)
+		require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+		got, err := repo.GetRepositoryById(ctx, first.Id)
+		require.NoError(t, err)
+		require.Equal(t, first.Visibility, got.Visibility)
+		require.Equal(t, first.Name, got.Name)
+	})
+
+	operations := []struct {
+		name string
+		call func(context.Context) error
+	}{
+		{"create", func(ctx context.Context) error { return repo.CreateRepository(ctx, first) }},
+		{"update", func(ctx context.Context) error { return repo.UpdateRepository(ctx, first) }},
+		{"delete", func(ctx context.Context) error { return repo.DeleteRepository(ctx, first.Id) }},
+		{"delete by organization", func(ctx context.Context) error {
+			return repo.DeleteRepositoriesByOrganizationId(ctx, first.OrganizationId)
+		}},
+		{"look up by name", func(ctx context.Context) error {
+			_, err := repo.GetRepositoryByName(ctx, first.Name)
+			return err
+		}},
+		{"look up by id", func(ctx context.Context) error {
+			_, err := repo.GetRepositoryById(ctx, first.Id)
+			return err
+		}},
+		{"look up by slug", func(ctx context.Context) error {
+			_, err := repo.GetRepositoryBySlug(ctx, first.OrganizationId, first.Slug)
+			return err
+		}},
+		{"list", func(ctx context.Context) error {
+			_, err := repo.GetRepositories(ctx, 1, 10)
+			return err
+		}},
+		{"list by user", func(ctx context.Context) error {
+			_, err := repo.GetRepositoriesByUser(ctx, first.CreatedBy, 1, 10)
+			return err
+		}},
+		{"list by organization", func(ctx context.Context) error {
+			_, err := repo.GetRepositoriesByOrganizationId(ctx, first.OrganizationId)
+			return err
+		}},
+		{"list by user and organization", func(ctx context.Context) error {
+			_, err := repo.GetRepositoriesByUserAndOrganization(ctx, first.CreatedBy, first.OrganizationId, 1, 10)
+			return err
+		}},
+		{"count", func(ctx context.Context) error {
+			_, err := repo.GetRepositoriesCount(ctx)
+			return err
+		}},
+		{"count by user", func(ctx context.Context) error {
+			_, err := repo.GetRepositoriesByUserCount(ctx, first.CreatedBy)
+			return err
+		}},
+		{"count by user and organization", func(ctx context.Context) error {
+			_, err := repo.GetRepositoriesByUserAndOrganizationCount(ctx, first.CreatedBy, first.OrganizationId)
+			return err
+		}},
+		{"update SDK preferences", func(ctx context.Context) error {
+			return repo.UpdateSdkPreferences(ctx, first.Id, []registry.SdkPreferencesDTO{
+				{Id: "one", Sdk: registry.SdkGoProtobuf, Status: true},
+			})
+		}},
+		{"look up SDK preferences", func(ctx context.Context) error {
+			_, err := repo.GetSdkPreferences(ctx, first.Id)
+			return err
+		}},
+		{"batch look up SDK preferences", func(ctx context.Context) error {
+			_, err := repo.GetSdkPreferencesByRepositoryIds(ctx, []string{first.Id})
+			return err
+		}},
+	}
+
+	t.Run("canceled context", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		for _, op := range operations {
+			t.Run(op.name, func(t *testing.T) {
+				err := op.call(ctx)
+				require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+				if op.name != "look up by slug" {
+					require.ErrorIs(t, err, ErrFailedAcquireConnection)
+				}
+			})
+		}
+	})
+
+	t.Run("database schema is unavailable", func(t *testing.T) {
+		_, err := repo.GetConnectionPool().Exec(t.Context(), `
+			ALTER TABLE repositories RENAME TO unavailable_repositories;
+			ALTER TABLE sdk_preferences RENAME TO unavailable_sdk_preferences`)
+		require.NoError(t, err)
+		for _, op := range operations {
+			t.Run(op.name, func(t *testing.T) {
+				err := op.call(t.Context())
+				require.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+				require.NotErrorIs(t, err, ErrFailedAcquireConnection)
+			})
 		}
 	})
 }

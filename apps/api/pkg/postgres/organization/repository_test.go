@@ -1327,11 +1327,11 @@ func TestPgRepository_GetMembers(t *testing.T) {
 		member1 := createTestMember(t, org.Id, user1.Id, organization.MemberRoleOwner)
 		member2 := createTestMember(t, org.Id, user2.Id, organization.MemberRoleAuthor)
 		member3 := createTestMember(t, org.Id, user3.Id, organization.MemberRoleReader)
+		member2.JoinedAt = member1.JoinedAt.Add(time.Second)
+		member3.JoinedAt = member1.JoinedAt.Add(2 * time.Second)
 
 		insertTestMember(t, connString, member1)
-		time.Sleep(10 * time.Millisecond)
 		insertTestMember(t, connString, member2)
-		time.Sleep(10 * time.Millisecond)
 		insertTestMember(t, connString, member3)
 
 		members, usernames, emails, err := repo.GetMembers(t.Context(), org.Id)

@@ -124,6 +124,10 @@
     "deploy/helm": {
       "name": "@hasir/helm",
     },
+    "deploy/helm/charts/hasir": {
+      "name": "hasir-helm",
+      "version": "1.0.0",
+    },
     "packages/eslint-config": {
       "name": "@hasir/eslint-config",
       "version": "0.0.0",
@@ -1576,6 +1580,8 @@
     "hasir-api": ["hasir-api@workspace:apps/api"],
 
     "hasir-dashboard": ["hasir-dashboard@workspace:apps/dashboard"],
+
+    "hasir-helm": ["hasir-helm@workspace:deploy/helm/charts/hasir"],
 
     "hasir-landing": ["hasir-landing@workspace:apps/landing"],
 

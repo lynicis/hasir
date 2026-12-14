@@ -64,6 +64,18 @@ const (
 	// RegistryServiceUpdateSdkPreferencesProcedure is the fully-qualified name of the RegistryService's
 	// UpdateSdkPreferences RPC.
 	RegistryServiceUpdateSdkPreferencesProcedure = "/registry.v1.RegistryService/UpdateSdkPreferences"
+	// RegistryServiceGetRepositoryCachedPackagesProcedure is the fully-qualified name of the
+	// RegistryService's GetRepositoryCachedPackages RPC.
+	RegistryServiceGetRepositoryCachedPackagesProcedure = "/registry.v1.RegistryService/GetRepositoryCachedPackages"
+	// RegistryServiceCacheRepositoryPackageProcedure is the fully-qualified name of the
+	// RegistryService's CacheRepositoryPackage RPC.
+	RegistryServiceCacheRepositoryPackageProcedure = "/registry.v1.RegistryService/CacheRepositoryPackage"
+	// RegistryServiceRefreshRepositoryCachedPackageProcedure is the fully-qualified name of the
+	// RegistryService's RefreshRepositoryCachedPackage RPC.
+	RegistryServiceRefreshRepositoryCachedPackageProcedure = "/registry.v1.RegistryService/RefreshRepositoryCachedPackage"
+	// RegistryServiceDeleteRepositoryCachedPackageProcedure is the fully-qualified name of the
+	// RegistryService's DeleteRepositoryCachedPackage RPC.
+	RegistryServiceDeleteRepositoryCachedPackageProcedure = "/registry.v1.RegistryService/DeleteRepositoryCachedPackage"
 )
 
 // RegistryServiceClient is a client for the registry.v1.RegistryService service.
@@ -78,6 +90,10 @@ type RegistryServiceClient interface {
 	GetFileTree(context.Context, *connect.Request[v1.GetFileTreeRequest]) (*connect.Response[v1.GetFileTreeResponse], error)
 	GetFilePreview(context.Context, *connect.Request[v1.GetFilePreviewRequest]) (*connect.Response[v1.GetFilePreviewResponse], error)
 	UpdateSdkPreferences(context.Context, *connect.Request[v1.UpdateSdkPreferencesRequest]) (*connect.Response[emptypb.Empty], error)
+	GetRepositoryCachedPackages(context.Context, *connect.Request[v1.GetRepositoryCachedPackagesRequest]) (*connect.Response[v1.GetRepositoryCachedPackagesResponse], error)
+	CacheRepositoryPackage(context.Context, *connect.Request[v1.CacheRepositoryPackageRequest]) (*connect.Response[v1.CachedPackage], error)
+	RefreshRepositoryCachedPackage(context.Context, *connect.Request[v1.RefreshRepositoryCachedPackageRequest]) (*connect.Response[v1.CachedPackage], error)
+	DeleteRepositoryCachedPackage(context.Context, *connect.Request[v1.DeleteRepositoryCachedPackageRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewRegistryServiceClient constructs a client for the registry.v1.RegistryService service. By
@@ -160,21 +176,53 @@ func NewRegistryServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		getRepositoryCachedPackages: connect.NewClient[v1.GetRepositoryCachedPackagesRequest, v1.GetRepositoryCachedPackagesResponse](
+			httpClient,
+			baseURL+RegistryServiceGetRepositoryCachedPackagesProcedure,
+			connect.WithSchema(registryServiceMethods.ByName("GetRepositoryCachedPackages")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		cacheRepositoryPackage: connect.NewClient[v1.CacheRepositoryPackageRequest, v1.CachedPackage](
+			httpClient,
+			baseURL+RegistryServiceCacheRepositoryPackageProcedure,
+			connect.WithSchema(registryServiceMethods.ByName("CacheRepositoryPackage")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		refreshRepositoryCachedPackage: connect.NewClient[v1.RefreshRepositoryCachedPackageRequest, v1.CachedPackage](
+			httpClient,
+			baseURL+RegistryServiceRefreshRepositoryCachedPackageProcedure,
+			connect.WithSchema(registryServiceMethods.ByName("RefreshRepositoryCachedPackage")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		deleteRepositoryCachedPackage: connect.NewClient[v1.DeleteRepositoryCachedPackageRequest, emptypb.Empty](
+			httpClient,
+			baseURL+RegistryServiceDeleteRepositoryCachedPackageProcedure,
+			connect.WithSchema(registryServiceMethods.ByName("DeleteRepositoryCachedPackage")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // registryServiceClient implements RegistryServiceClient.
 type registryServiceClient struct {
-	createRepository     *connect.Client[v1.CreateRepositoryRequest, emptypb.Empty]
-	getRepositories      *connect.Client[v1.GetRepositoriesRequest, v1.GetRepositoriesResponse]
-	deleteRepository     *connect.Client[v1.DeleteRepositoryRequest, emptypb.Empty]
-	updateRepository     *connect.Client[v1.UpdateRepositoryRequest, emptypb.Empty]
-	getRepository        *connect.Client[v1.GetRepositoryRequest, v1.Repository]
-	getCommits           *connect.Client[v1.GetCommitsRequest, v1.GetCommitsResponse]
-	getRecentCommit      *connect.Client[v1.GetRecentCommitRequest, v1.Commit]
-	getFileTree          *connect.Client[v1.GetFileTreeRequest, v1.GetFileTreeResponse]
-	getFilePreview       *connect.Client[v1.GetFilePreviewRequest, v1.GetFilePreviewResponse]
-	updateSdkPreferences *connect.Client[v1.UpdateSdkPreferencesRequest, emptypb.Empty]
+	createRepository               *connect.Client[v1.CreateRepositoryRequest, emptypb.Empty]
+	getRepositories                *connect.Client[v1.GetRepositoriesRequest, v1.GetRepositoriesResponse]
+	deleteRepository               *connect.Client[v1.DeleteRepositoryRequest, emptypb.Empty]
+	updateRepository               *connect.Client[v1.UpdateRepositoryRequest, emptypb.Empty]
+	getRepository                  *connect.Client[v1.GetRepositoryRequest, v1.Repository]
+	getCommits                     *connect.Client[v1.GetCommitsRequest, v1.GetCommitsResponse]
+	getRecentCommit                *connect.Client[v1.GetRecentCommitRequest, v1.Commit]
+	getFileTree                    *connect.Client[v1.GetFileTreeRequest, v1.GetFileTreeResponse]
+	getFilePreview                 *connect.Client[v1.GetFilePreviewRequest, v1.GetFilePreviewResponse]
+	updateSdkPreferences           *connect.Client[v1.UpdateSdkPreferencesRequest, emptypb.Empty]
+	getRepositoryCachedPackages    *connect.Client[v1.GetRepositoryCachedPackagesRequest, v1.GetRepositoryCachedPackagesResponse]
+	cacheRepositoryPackage         *connect.Client[v1.CacheRepositoryPackageRequest, v1.CachedPackage]
+	refreshRepositoryCachedPackage *connect.Client[v1.RefreshRepositoryCachedPackageRequest, v1.CachedPackage]
+	deleteRepositoryCachedPackage  *connect.Client[v1.DeleteRepositoryCachedPackageRequest, emptypb.Empty]
 }
 
 // CreateRepository calls registry.v1.RegistryService.CreateRepository.
@@ -227,6 +275,26 @@ func (c *registryServiceClient) UpdateSdkPreferences(ctx context.Context, req *c
 	return c.updateSdkPreferences.CallUnary(ctx, req)
 }
 
+// GetRepositoryCachedPackages calls registry.v1.RegistryService.GetRepositoryCachedPackages.
+func (c *registryServiceClient) GetRepositoryCachedPackages(ctx context.Context, req *connect.Request[v1.GetRepositoryCachedPackagesRequest]) (*connect.Response[v1.GetRepositoryCachedPackagesResponse], error) {
+	return c.getRepositoryCachedPackages.CallUnary(ctx, req)
+}
+
+// CacheRepositoryPackage calls registry.v1.RegistryService.CacheRepositoryPackage.
+func (c *registryServiceClient) CacheRepositoryPackage(ctx context.Context, req *connect.Request[v1.CacheRepositoryPackageRequest]) (*connect.Response[v1.CachedPackage], error) {
+	return c.cacheRepositoryPackage.CallUnary(ctx, req)
+}
+
+// RefreshRepositoryCachedPackage calls registry.v1.RegistryService.RefreshRepositoryCachedPackage.
+func (c *registryServiceClient) RefreshRepositoryCachedPackage(ctx context.Context, req *connect.Request[v1.RefreshRepositoryCachedPackageRequest]) (*connect.Response[v1.CachedPackage], error) {
+	return c.refreshRepositoryCachedPackage.CallUnary(ctx, req)
+}
+
+// DeleteRepositoryCachedPackage calls registry.v1.RegistryService.DeleteRepositoryCachedPackage.
+func (c *registryServiceClient) DeleteRepositoryCachedPackage(ctx context.Context, req *connect.Request[v1.DeleteRepositoryCachedPackageRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.deleteRepositoryCachedPackage.CallUnary(ctx, req)
+}
+
 // RegistryServiceHandler is an implementation of the registry.v1.RegistryService service.
 type RegistryServiceHandler interface {
 	CreateRepository(context.Context, *connect.Request[v1.CreateRepositoryRequest]) (*connect.Response[emptypb.Empty], error)
@@ -239,6 +307,10 @@ type RegistryServiceHandler interface {
 	GetFileTree(context.Context, *connect.Request[v1.GetFileTreeRequest]) (*connect.Response[v1.GetFileTreeResponse], error)
 	GetFilePreview(context.Context, *connect.Request[v1.GetFilePreviewRequest]) (*connect.Response[v1.GetFilePreviewResponse], error)
 	UpdateSdkPreferences(context.Context, *connect.Request[v1.UpdateSdkPreferencesRequest]) (*connect.Response[emptypb.Empty], error)
+	GetRepositoryCachedPackages(context.Context, *connect.Request[v1.GetRepositoryCachedPackagesRequest]) (*connect.Response[v1.GetRepositoryCachedPackagesResponse], error)
+	CacheRepositoryPackage(context.Context, *connect.Request[v1.CacheRepositoryPackageRequest]) (*connect.Response[v1.CachedPackage], error)
+	RefreshRepositoryCachedPackage(context.Context, *connect.Request[v1.RefreshRepositoryCachedPackageRequest]) (*connect.Response[v1.CachedPackage], error)
+	DeleteRepositoryCachedPackage(context.Context, *connect.Request[v1.DeleteRepositoryCachedPackageRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewRegistryServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -317,6 +389,34 @@ func NewRegistryServiceHandler(svc RegistryServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	registryServiceGetRepositoryCachedPackagesHandler := connect.NewUnaryHandler(
+		RegistryServiceGetRepositoryCachedPackagesProcedure,
+		svc.GetRepositoryCachedPackages,
+		connect.WithSchema(registryServiceMethods.ByName("GetRepositoryCachedPackages")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	registryServiceCacheRepositoryPackageHandler := connect.NewUnaryHandler(
+		RegistryServiceCacheRepositoryPackageProcedure,
+		svc.CacheRepositoryPackage,
+		connect.WithSchema(registryServiceMethods.ByName("CacheRepositoryPackage")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	registryServiceRefreshRepositoryCachedPackageHandler := connect.NewUnaryHandler(
+		RegistryServiceRefreshRepositoryCachedPackageProcedure,
+		svc.RefreshRepositoryCachedPackage,
+		connect.WithSchema(registryServiceMethods.ByName("RefreshRepositoryCachedPackage")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	registryServiceDeleteRepositoryCachedPackageHandler := connect.NewUnaryHandler(
+		RegistryServiceDeleteRepositoryCachedPackageProcedure,
+		svc.DeleteRepositoryCachedPackage,
+		connect.WithSchema(registryServiceMethods.ByName("DeleteRepositoryCachedPackage")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/registry.v1.RegistryService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RegistryServiceCreateRepositoryProcedure:
@@ -339,6 +439,14 @@ func NewRegistryServiceHandler(svc RegistryServiceHandler, opts ...connect.Handl
 			registryServiceGetFilePreviewHandler.ServeHTTP(w, r)
 		case RegistryServiceUpdateSdkPreferencesProcedure:
 			registryServiceUpdateSdkPreferencesHandler.ServeHTTP(w, r)
+		case RegistryServiceGetRepositoryCachedPackagesProcedure:
+			registryServiceGetRepositoryCachedPackagesHandler.ServeHTTP(w, r)
+		case RegistryServiceCacheRepositoryPackageProcedure:
+			registryServiceCacheRepositoryPackageHandler.ServeHTTP(w, r)
+		case RegistryServiceRefreshRepositoryCachedPackageProcedure:
+			registryServiceRefreshRepositoryCachedPackageHandler.ServeHTTP(w, r)
+		case RegistryServiceDeleteRepositoryCachedPackageProcedure:
+			registryServiceDeleteRepositoryCachedPackageHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -386,4 +494,20 @@ func (UnimplementedRegistryServiceHandler) GetFilePreview(context.Context, *conn
 
 func (UnimplementedRegistryServiceHandler) UpdateSdkPreferences(context.Context, *connect.Request[v1.UpdateSdkPreferencesRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("registry.v1.RegistryService.UpdateSdkPreferences is not implemented"))
+}
+
+func (UnimplementedRegistryServiceHandler) GetRepositoryCachedPackages(context.Context, *connect.Request[v1.GetRepositoryCachedPackagesRequest]) (*connect.Response[v1.GetRepositoryCachedPackagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("registry.v1.RegistryService.GetRepositoryCachedPackages is not implemented"))
+}
+
+func (UnimplementedRegistryServiceHandler) CacheRepositoryPackage(context.Context, *connect.Request[v1.CacheRepositoryPackageRequest]) (*connect.Response[v1.CachedPackage], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("registry.v1.RegistryService.CacheRepositoryPackage is not implemented"))
+}
+
+func (UnimplementedRegistryServiceHandler) RefreshRepositoryCachedPackage(context.Context, *connect.Request[v1.RefreshRepositoryCachedPackageRequest]) (*connect.Response[v1.CachedPackage], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("registry.v1.RegistryService.RefreshRepositoryCachedPackage is not implemented"))
+}
+
+func (UnimplementedRegistryServiceHandler) DeleteRepositoryCachedPackage(context.Context, *connect.Request[v1.DeleteRepositoryCachedPackageRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("registry.v1.RegistryService.DeleteRepositoryCachedPackage is not implemented"))
 }

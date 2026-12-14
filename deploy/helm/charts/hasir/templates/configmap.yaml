@@ -21,5 +21,8 @@ data:
   HASIR_SSH_PORT: "2222"
   HASIR_SSH_HOSTKEYPATH: "/data/ssh/ssh_host_key"
   HASIR_DASHBOARDURL: "https://{{ .Values.global.domain }}"
+  HASIR_SDKGENERATION_WORKERCOUNT: "5"
+  HASIR_SDKGENERATION_POLLINTERVAL: "10s"
   HASIR_SDKGENERATION_OUTPUTPATH: "/data/sdk"
+  HASIR_SDKGENERATION_CACHEPATH: "/data/buf-cache"
   NEXT_PUBLIC_API_URL: "https://{{ .Values.global.domain }}/api"

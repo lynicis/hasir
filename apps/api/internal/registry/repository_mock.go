@@ -55,6 +55,20 @@ func (mr *MockRepositoryMockRecorder) CreateRepository(ctx, repo any) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRepository", reflect.TypeOf((*MockRepository)(nil).CreateRepository), ctx, repo)
 }
 
+// DeleteCachedPackage mocks base method.
+func (m *MockRepository) DeleteCachedPackage(ctx context.Context, repositoryId, packageId string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteCachedPackage", ctx, repositoryId, packageId)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteCachedPackage indicates an expected call of DeleteCachedPackage.
+func (mr *MockRepositoryMockRecorder) DeleteCachedPackage(ctx, repositoryId, packageId any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteCachedPackage", reflect.TypeOf((*MockRepository)(nil).DeleteCachedPackage), ctx, repositoryId, packageId)
+}
+
 // DeleteRepositoriesByOrganizationId mocks base method.
 func (m *MockRepository) DeleteRepositoriesByOrganizationId(ctx context.Context, organizationId string) error {
 	m.ctrl.T.Helper()
@@ -81,6 +95,36 @@ func (m *MockRepository) DeleteRepository(ctx context.Context, id string) error 
 func (mr *MockRepositoryMockRecorder) DeleteRepository(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepository", reflect.TypeOf((*MockRepository)(nil).DeleteRepository), ctx, id)
+}
+
+// FindOrgSeedPackage mocks base method.
+func (m *MockRepository) FindOrgSeedPackage(ctx context.Context, organizationId, repositoryId, name, ref string) (*CachedPackageDTO, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindOrgSeedPackage", ctx, organizationId, repositoryId, name, ref)
+	ret0, _ := ret[0].(*CachedPackageDTO)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOrgSeedPackage indicates an expected call of FindOrgSeedPackage.
+func (mr *MockRepositoryMockRecorder) FindOrgSeedPackage(ctx, organizationId, repositoryId, name, ref any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOrgSeedPackage", reflect.TypeOf((*MockRepository)(nil).FindOrgSeedPackage), ctx, organizationId, repositoryId, name, ref)
+}
+
+// GetCachedPackageById mocks base method.
+func (m *MockRepository) GetCachedPackageById(ctx context.Context, repositoryId, packageId string) (*CachedPackageDTO, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetCachedPackageById", ctx, repositoryId, packageId)
+	ret0, _ := ret[0].(*CachedPackageDTO)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetCachedPackageById indicates an expected call of GetCachedPackageById.
+func (mr *MockRepositoryMockRecorder) GetCachedPackageById(ctx, repositoryId, packageId any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCachedPackageById", reflect.TypeOf((*MockRepository)(nil).GetCachedPackageById), ctx, repositoryId, packageId)
 }
 
 // GetCommits mocks base method.
@@ -309,6 +353,21 @@ func (mr *MockRepositoryMockRecorder) GetSdkPreferencesByRepositoryIds(ctx, repo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSdkPreferencesByRepositoryIds", reflect.TypeOf((*MockRepository)(nil).GetSdkPreferencesByRepositoryIds), ctx, repositoryIds)
 }
 
+// ListCachedPackages mocks base method.
+func (m *MockRepository) ListCachedPackages(ctx context.Context, repositoryId string) ([]CachedPackageDTO, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListCachedPackages", ctx, repositoryId)
+	ret0, _ := ret[0].([]CachedPackageDTO)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListCachedPackages indicates an expected call of ListCachedPackages.
+func (mr *MockRepositoryMockRecorder) ListCachedPackages(ctx, repositoryId any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCachedPackages", reflect.TypeOf((*MockRepository)(nil).ListCachedPackages), ctx, repositoryId)
+}
+
 // UpdateRepository mocks base method.
 func (m *MockRepository) UpdateRepository(ctx context.Context, repo *RepositoryDTO) error {
 	m.ctrl.T.Helper()
@@ -335,4 +394,19 @@ func (m *MockRepository) UpdateSdkPreferences(ctx context.Context, repositoryId 
 func (mr *MockRepositoryMockRecorder) UpdateSdkPreferences(ctx, repositoryId, preferences any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateSdkPreferences", reflect.TypeOf((*MockRepository)(nil).UpdateSdkPreferences), ctx, repositoryId, preferences)
+}
+
+// UpsertCachedPackage mocks base method.
+func (m *MockRepository) UpsertCachedPackage(ctx context.Context, record CachedPackageDTO) (*CachedPackageDTO, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpsertCachedPackage", ctx, record)
+	ret0, _ := ret[0].(*CachedPackageDTO)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpsertCachedPackage indicates an expected call of UpsertCachedPackage.
+func (mr *MockRepositoryMockRecorder) UpsertCachedPackage(ctx, record any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertCachedPackage", reflect.TypeOf((*MockRepository)(nil).UpsertCachedPackage), ctx, record)
 }

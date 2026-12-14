@@ -562,7 +562,8 @@ All icons are `size-4`. Styling uses design tokens:
 - **Search Dropdown:** `search-dropdown` — a `forwardRef` dropdown surfacing live Organization and Repository results with skeleton loading states.
 - **Dashboard:** Listing cards for Organizations and Repositories with pagination and `Empty`-component empty states.
 - **Organization Detail:** Uses a vertical sidebar tabs layout with sub-routes for Users, Repositories, and Settings.
-- **Repository Detail:** Vertical sidebar tabs layout with sub-routes for Documentation, Files, Commits, SDK Preferences, and Settings.
+- **Repository Detail:** Vertical sidebar tabs layout with sub-routes for Documentation, Files, Commits, SDK Preferences, Cached Packages, and Settings.
+- **Cached Packages:** A `Card` with an owner-only add `Dialog`, a scrollable `Table` with monospace module names and short commits, status and source `Badge`s, and a `Collapsible` list of transitive dependencies. Owners can refresh with a pending `Spinner` or remove a pin through an `AlertDialog`. Use `Empty` for an empty cache and an `Alert` linking to Settings for non-Buf repositories.
 - **Member Management:** `members-list`, `member-item`, `invite-user-dialog`, `delete-member-dialog`. Permission-gated based on roles.
 - **Organization Management:** `organization-settings-content`, `organization-settings-form`, `organization-repositories-content`, `organization-users-content`, `delete-organization-dialog`.
 - **Repository Management:** `repository-settings-content`, `repository-settings-form`, `repository-files-content`, `repository-commits-content`, `repository-documentation-content`, `repository-sdk-preferences-content`, `delete-repository-dialog`.
@@ -667,6 +668,7 @@ app/
             ├── files/page.tsx
             ├── commits/page.tsx
             ├── sdk-preferences/page.tsx
+            ├── cached-packages/page.tsx  # Also /repositories/[organizationSlug]/[repositorySlug]/cached-packages
             └── settings/page.tsx
 ```
 

@@ -43,9 +43,3 @@
 - Call backend services in `apps/dashboard` via `useClient(Service)` from `apps/dashboard/lib/use-client.ts`; use `apps/dashboard/stores/registry-store.ts` for query invalidation counters only.
 - Encrypt secrets with SOPS (`apps/api/config.sops.json`, `apps/api/ssh_host_key` are sensitive); never commit plaintext secrets, `config.json`, or `.env*` files.
 - Create release changesets via `make release`; keep app (`hasir-<app>@*`), Helm (`hasir-helm@*`), and proto (`proto/v*`) release channels separate.
-
-## Commit Attribution
-AI commits MUST include:
-```
-Co-Authored-By: (the agent's name and attribution byline)
-```

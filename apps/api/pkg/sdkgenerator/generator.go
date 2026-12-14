@@ -62,6 +62,11 @@ type GeneratorInput struct {
 	OutputPath      string
 	ProtoFiles      []string
 	GoPackagePrefix string
+	Plugins         *PluginResolver
+	Cache           *BufCache
+	ManagedByBuf    bool
+	OrganizationId  string
+	RepositoryId    string
 }
 
 type GeneratorOutput struct {
@@ -172,8 +177,8 @@ func (g *protocGenerator) Generate(ctx context.Context, input GeneratorInput) (*
 	}, nil
 }
 
-func GenerateFromRepo(ctx context.Context, generator Generator, repoPath, outputPath string, goPackagePrefix string) (*GeneratorOutput, error) {
-	absOutputPath, err := filepath.Abs(outputPath)
+func GenerateFromRepo(ctx context.Context, generator Generator, input GeneratorInput) (*GeneratorOutput, error) {
+	absOutputPath, err := filepath.Abs(input.OutputPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get absolute output path: %w", err)
 	}
@@ -182,7 +187,7 @@ func GenerateFromRepo(ctx context.Context, generator Generator, repoPath, output
 		return nil, fmt.Errorf("failed to create output directory: %w", err)
 	}
 
-	protoFiles, err := FindProtoFiles(repoPath)
+	protoFiles, err := FindProtoFiles(input.RepoPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find proto files: %w", err)
 	}
@@ -191,13 +196,8 @@ func GenerateFromRepo(ctx context.Context, generator Generator, repoPath, output
 		return nil, errors.New("no proto files found in repository")
 	}
 
-	input := GeneratorInput{
-		RepoPath:        repoPath,
-		OutputPath:      absOutputPath,
-		ProtoFiles:      protoFiles,
-		GoPackagePrefix: goPackagePrefix,
-	}
-
+	input.OutputPath = absOutputPath
+	input.ProtoFiles = protoFiles
 	return generator.Generate(ctx, input)
 }
 

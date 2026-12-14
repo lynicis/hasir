@@ -14,12 +14,12 @@ import {
 } from "@/components/member-item"
 import { DeleteMemberDialog } from "@/components/delete-member-dialog"
 import { InviteUserDialog } from "@/components/invite-user-dialog"
+import { useOrganizationId } from "@/lib/resource-address"
 import { MembersList } from "@/components/members-list"
 import { useSession } from "@/lib/session-provider"
 import { customRetry } from "@/lib/query-retry"
 import { isNotFoundError } from "@/lib/utils"
 import { useClient } from "@/lib/use-client"
-import { useOrganizationId } from "@/lib/resource-address"
 
 const memberRoleMapper = new Map<Role, Permission>([
   [Role.OWNER, "owner"],

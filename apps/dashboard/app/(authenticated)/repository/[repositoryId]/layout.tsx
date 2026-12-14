@@ -1,5 +1,5 @@
-import { RepositoryShell } from "@/components/repository-shell"
 import { ResourceAddressProvider } from "@/lib/resource-address"
+import { RepositoryShell } from "@/components/repository-shell"
 
 export default async function RepositoryLayout({
   children,

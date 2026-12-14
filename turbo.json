@@ -38,6 +38,9 @@
         "junit.xml"
       ]
     },
+    "@hasir/shared#test": {
+      "outputs": []
+    },
     "lint": {
       "dependsOn": [
         "^lint",

@@ -4,8 +4,11 @@ import (
 	"time"
 
 	"hasir/api/pkg/proto"
+	"hasir/api/pkg/sdkgenerator"
 	registryv1 "hasir/proto/gen/go/registry/v1"
 )
+
+type CachedPackageDTO = sdkgenerator.CachedModuleRecord
 
 type RepositoryDTO struct {
 	Id               string           `db:"id"`

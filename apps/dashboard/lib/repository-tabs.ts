@@ -3,6 +3,7 @@ const tabs = [
   "files",
   "commits",
   "sdk-preferences",
+  "cached-packages",
   "settings",
 ] as const
 
