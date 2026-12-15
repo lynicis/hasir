@@ -1,15 +1,15 @@
 package registry
 
 import (
-	"bytes"
 	"context"
 	"fmt"
+	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/goccy/go-json"
 	"go.uber.org/zap"
@@ -161,30 +161,319 @@ func (s *service) installGoDependencies(ctx context.Context, sdkRepoPath string,
 	return nil
 }
 
-type depcheckResult struct {
-	Dependencies []string            `json:"dependencies"`
-	Missing      map[string][]string `json:"missing"`
+var nodeBuiltinModules = map[string]struct{}{
+	"assert": {}, "async_hooks": {}, "buffer": {}, "child_process": {}, "cluster": {},
+	"console": {}, "constants": {}, "crypto": {}, "dgram": {}, "diagnostics_channel": {},
+	"dns": {}, "domain": {}, "events": {}, "fs": {}, "http": {}, "http2": {}, "https": {},
+	"inspector": {}, "module": {}, "net": {}, "os": {}, "path": {}, "perf_hooks": {},
+	"process": {}, "punycode": {}, "querystring": {}, "readline": {}, "repl": {},
+	"sqlite": {}, "stream": {}, "string_decoder": {}, "sys": {}, "test": {}, "timers": {},
+	"tls": {}, "trace_events": {}, "tty": {}, "url": {}, "util": {}, "v8": {}, "vm": {},
+	"wasi": {}, "worker_threads": {}, "zlib": {},
 }
 
-func parseDepcheckOutput(output []byte) (depcheckResult, error) {
-	trimmed := bytes.TrimSpace(output)
-	var result depcheckResult
-	if err := json.Unmarshal(trimmed, &result); err == nil {
-		return result, nil
-	}
+var jsSourceExtensions = map[string]struct{}{
+	".js": {}, ".mjs": {}, ".cjs": {},
+	".ts": {}, ".mts": {}, ".cts": {},
+	".jsx": {}, ".tsx": {},
+}
 
-	for line := range bytes.SplitSeq(trimmed, []byte("\n")) {
-		line = bytes.TrimSpace(line)
-		if len(line) == 0 || line[0] != '{' {
+type jsTokenKind uint8
+
+const (
+	jsTokOther jsTokenKind = iota
+	jsTokIdent
+	jsTokString
+	jsTokDot
+	jsTokLParen
+)
+
+type jsToken struct {
+	kind  jsTokenKind
+	value string
+}
+
+func tokenizeJs(src []byte) []jsToken {
+	var tokens []jsToken
+	for i := 0; i < len(src); {
+		b := src[i]
+		if unicode.IsSpace(rune(b)) {
+			i++
 			continue
 		}
-		var candidate depcheckResult
-		if err := json.Unmarshal(line, &candidate); err == nil && (candidate.Missing != nil || candidate.Dependencies != nil) {
-			return candidate, nil
+		if b == '/' && i+1 < len(src) {
+			if src[i+1] == '/' {
+				i += 2
+				for i < len(src) && src[i] != '\n' {
+					i++
+				}
+				continue
+			}
+			if src[i+1] == '*' {
+				i += 2
+				for i+1 < len(src) && (src[i] != '*' || src[i+1] != '/') {
+					i++
+				}
+				if i+1 < len(src) {
+					i += 2
+				}
+				continue
+			}
+		}
+		if b == '"' || b == '\'' {
+			quote := b
+			i++
+			start := i
+			var buf strings.Builder
+			escaped := false
+			closed := false
+			for i < len(src) {
+				c := src[i]
+				if escaped {
+					buf.WriteByte(c)
+					escaped = false
+					i++
+					continue
+				}
+				if c == '\\' {
+					if buf.Len() == 0 && i > start {
+						buf.Write(src[start:i])
+					}
+					escaped = true
+					i++
+					continue
+				}
+				if c == quote {
+					closed = true
+					break
+				}
+				if c == '\n' || c == '\r' {
+					break
+				}
+				if buf.Len() > 0 {
+					buf.WriteByte(c)
+				}
+				i++
+			}
+			val := string(src[start:i])
+			if buf.Len() > 0 {
+				val = buf.String()
+			}
+			if closed {
+				i++
+				tokens = append(tokens, jsToken{kind: jsTokString, value: val})
+			}
+			continue
+		}
+		if b == '`' {
+			i++
+			for i < len(src) {
+				if src[i] == '\\' {
+					i += 2
+					continue
+				}
+				if src[i] == '`' {
+					i++
+					break
+				}
+				i++
+			}
+			tokens = append(tokens, jsToken{kind: jsTokOther})
+			continue
+		}
+		if isJsIdentStart(b) {
+			start := i
+			i++
+			for i < len(src) && isJsIdentPart(src[i]) {
+				i++
+			}
+			tokens = append(tokens, jsToken{kind: jsTokIdent, value: string(src[start:i])})
+			continue
+		}
+		switch b {
+		case '.':
+			tokens = append(tokens, jsToken{kind: jsTokDot})
+		case '(':
+			tokens = append(tokens, jsToken{kind: jsTokLParen})
+		default:
+			tokens = append(tokens, jsToken{kind: jsTokOther})
+		}
+		i++
+	}
+	return tokens
+}
+
+func isJsIdentStart(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' || b == '$'
+}
+
+func isJsIdentPart(b byte) bool {
+	return isJsIdentStart(b) || (b >= '0' && b <= '9')
+}
+
+func extractJsImportSpecifiers(src []byte) []string {
+	tokens := tokenizeJs(src)
+	var specs []string
+	for i, tok := range tokens {
+		if tok.kind != jsTokIdent {
+			continue
+		}
+		if i > 0 && tokens[i-1].kind == jsTokDot {
+			continue
+		}
+		switch tok.value {
+		case "from":
+			if i+1 < len(tokens) && tokens[i+1].kind == jsTokString {
+				specs = append(specs, tokens[i+1].value)
+			}
+		case "import":
+			if i+1 < len(tokens) && tokens[i+1].kind == jsTokString {
+				specs = append(specs, tokens[i+1].value)
+			} else if i+2 < len(tokens) && tokens[i+1].kind == jsTokLParen && tokens[i+2].kind == jsTokString {
+				specs = append(specs, tokens[i+2].value)
+			}
+		case "require":
+			if i+2 < len(tokens) && tokens[i+1].kind == jsTokLParen && tokens[i+2].kind == jsTokString {
+				specs = append(specs, tokens[i+2].value)
+			}
 		}
 	}
+	return specs
+}
 
-	return depcheckResult{}, fmt.Errorf("no valid depcheck JSON found")
+func normalizeJsPackageName(spec string) (string, bool) {
+	if spec == "" || strings.HasPrefix(spec, ".") || strings.HasPrefix(spec, "/") || strings.HasPrefix(spec, "#") || strings.ContainsRune(spec, ':') {
+		return "", false
+	}
+	pkg := spec
+	if strings.HasPrefix(spec, "@") {
+		parts := strings.SplitN(spec, "/", 3)
+		if len(parts) < 2 || parts[0] == "@" || parts[1] == "" {
+			return "", false
+		}
+		pkg = parts[0] + "/" + parts[1]
+	} else if idx := strings.IndexByte(spec, '/'); idx >= 0 {
+		pkg = spec[:idx]
+	}
+	if _, builtin := nodeBuiltinModules[pkg]; builtin {
+		return "", false
+	}
+	if !isValidNpmPackageName(pkg) {
+		return "", false
+	}
+	return pkg, true
+}
+
+func isValidNpmPackageName(pkg string) bool {
+	if pkg == "" || len(pkg) > 214 {
+		return false
+	}
+	name := pkg
+	if strings.HasPrefix(pkg, "@") {
+		scope, rest, ok := strings.Cut(pkg[1:], "/")
+		if !ok || !isValidNpmPackageSegment(scope) {
+			return false
+		}
+		name = rest
+	}
+	return isValidNpmPackageSegment(name)
+}
+
+func isValidNpmPackageSegment(seg string) bool {
+	if seg == "" {
+		return false
+	}
+	first := seg[0]
+	if (first < 'a' || first > 'z') && (first < '0' || first > '9') && first != '~' {
+		return false
+	}
+	for i := 1; i < len(seg); i++ {
+		b := seg[i]
+		if (b < 'a' || b > 'z') && (b < '0' || b > '9') && b != '-' && b != '_' && b != '.' && b != '~' {
+			return false
+		}
+	}
+	return true
+}
+
+func readDeclaredJsDependencies(rootFS fs.FS) (map[string]struct{}, error) {
+	declared := make(map[string]struct{})
+	data, err := fs.ReadFile(rootFS, "package.json")
+	if err != nil {
+		if os.IsNotExist(err) {
+			return declared, nil
+		}
+		return nil, err
+	}
+	var pkg struct {
+		Dependencies         map[string]string `json:"dependencies"`
+		DevDependencies      map[string]string `json:"devDependencies"`
+		PeerDependencies     map[string]string `json:"peerDependencies"`
+		OptionalDependencies map[string]string `json:"optionalDependencies"`
+	}
+	if err := json.Unmarshal(data, &pkg); err != nil {
+		return nil, fmt.Errorf("failed to parse package.json: %w", err)
+	}
+	for _, group := range []map[string]string{pkg.Dependencies, pkg.DevDependencies, pkg.PeerDependencies, pkg.OptionalDependencies} {
+		for dep := range group {
+			declared[dep] = struct{}{}
+		}
+	}
+	return declared, nil
+}
+
+func scanMissingJsDependencies(sdkRepoPath string) ([]string, error) {
+	root, err := os.OpenRoot(sdkRepoPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open SDK directory: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+
+	rootFS := root.FS()
+	declared, err := readDeclaredJsDependencies(rootFS)
+	if err != nil {
+		return nil, err
+	}
+
+	missing := make(map[string]struct{})
+	err = fs.WalkDir(rootFS, ".", func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			if path == ".git" || path == "node_modules" || d.Name() == ".git" || d.Name() == "node_modules" {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if _, ok := jsSourceExtensions[strings.ToLower(filepath.Ext(d.Name()))]; !ok {
+			return nil
+		}
+		src, readErr := fs.ReadFile(rootFS, path)
+		if readErr != nil {
+			return readErr
+		}
+		for _, spec := range extractJsImportSpecifiers(src) {
+			pkg, ok := normalizeJsPackageName(spec)
+			if !ok {
+				continue
+			}
+			if _, exists := declared[pkg]; !exists {
+				missing[pkg] = struct{}{}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to scan JS imports: %w", err)
+	}
+
+	packages := make([]string, 0, len(missing))
+	for pkg := range missing {
+		packages = append(packages, pkg)
+	}
+	slices.Sort(packages)
+	return packages, nil
 }
 
 func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string) error {
@@ -192,78 +481,48 @@ func (s *service) installJsDependencies(ctx context.Context, sdkRepoPath string)
 
 	pkgJsonPath := filepath.Join(sdkRepoPath, "package.json")
 	if _, err := os.Stat(pkgJsonPath); os.IsNotExist(err) {
-		// #nosec G306 -- generated SDK package.json must be readable by npm/git
+		// #nosec G306 -- generated SDK package.json must be readable by pnpm/git
 		if err := os.WriteFile(pkgJsonPath, []byte("{\"name\":\"sdk\",\"version\":\"1.0.0\",\"private\":true}\n"), 0o644); err != nil {
 			return fmt.Errorf("failed to write package.json: %w", err)
 		}
 		zap.L().Debug("package.json initialized", zap.String("path", sdkRepoPath))
 	}
 
-	depcheck := "npx"
-	depcheckArgs := []string{"--yes", "depcheck", "--json"}
+	packages, err := scanMissingJsDependencies(sdkRepoPath)
+	if err != nil {
+		return err
+	}
+	if len(packages) == 0 {
+		zap.L().Info("JS dependencies installed", zap.String("path", sdkRepoPath))
+		return nil
+	}
+
+	ctx = sdkgenerator.WithEnv(ctx, "pnpm_config_update_notifier=false")
 	if s.cfg != nil && s.cfg.SdkGeneration.NpmCachePath != "" {
 		abs, err := filepath.Abs(s.cfg.SdkGeneration.NpmCachePath)
 		if err != nil {
 			return err
 		}
-		ctx = sdkgenerator.WithEnv(ctx, "npm_config_cache="+abs)
+		ctx = sdkgenerator.WithEnv(
+			ctx,
+			"pnpm_config_store_dir="+filepath.Join(abs, "store"),
+			"pnpm_config_cache_dir="+filepath.Join(abs, "cache"),
+		)
 	}
+
 	offline := s.cfg != nil && s.cfg.SdkGeneration.OfflineMode
+	args := []string{"add"}
 	if offline {
-		path, err := exec.LookPath("depcheck")
-		if err != nil {
-			zap.L().Warn("skipping offline JS dependency detection: depcheck not installed")
-			return nil
-		}
-		depcheck, depcheckArgs = path, []string{"--json"}
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
-		ctx = sdkgenerator.WithEnv(ctx, "npm_config_offline=true")
+		ctx = sdkgenerator.WithEnv(ctx, "pnpm_config_offline=true")
+		args = append(args, "--offline", "--ignore-scripts")
 	}
+	args = append(args, packages...)
 
-	var stdout, stderr []byte
-	var depErr error
-	if streamRunner, ok := runner.(sdkgenerator.StreamRunner); ok {
-		var outBuf, errBuf bytes.Buffer
-		depErr = streamRunner.Stream(ctx, depcheck, depcheckArgs, sdkRepoPath, nil, &outBuf, &errBuf)
-		stdout = outBuf.Bytes()
-		stderr = errBuf.Bytes()
-	} else {
-		stdout, depErr = runner.RunCombined(ctx, depcheck, depcheckArgs, sdkRepoPath)
-	}
-
-	depResult, err := parseDepcheckOutput(stdout)
-	if err != nil {
-		detail := strings.TrimSpace(string(stdout))
-		if errText := strings.TrimSpace(string(stderr)); errText != "" {
-			if detail != "" {
-				detail = errText + "\n" + detail
-			} else {
-				detail = errText
-			}
-		}
-		if depErr != nil {
-			return fmt.Errorf("depcheck failed: %w: %s", depErr, detail)
-		}
-		return fmt.Errorf("failed to parse depcheck output: %w: %s", err, detail)
-	}
-
-	if len(depResult.Missing) > 0 {
-		packages := make([]string, 0, len(depResult.Missing))
-		for pkg := range depResult.Missing {
-			packages = append(packages, pkg)
-		}
-		slices.Sort(packages)
-
-		args := []string{"install", "--save"}
-		if offline {
-			args = append(args, "--offline", "--ignore-scripts", "--no-audit")
-		}
-		args = append(args, packages...)
-		if output, err := runner.RunCombined(ctx, "npm", args, sdkRepoPath); err != nil {
-			return fmt.Errorf("npm install failed: %w: %s", err, string(output))
-		}
+	if output, err := runner.RunCombined(ctx, "pnpm", args, sdkRepoPath); err != nil {
+		return fmt.Errorf("pnpm add failed: %w: %s", err, string(output))
 	}
 
 	zap.L().Info("JS dependencies installed", zap.String("path", sdkRepoPath))

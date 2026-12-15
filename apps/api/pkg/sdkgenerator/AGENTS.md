@@ -16,7 +16,7 @@
 
 ## Key Conventions
 - Call `Validate` on all input paths and proto files before invoking a generator.
-- Mock external CLI calls (`buf`, `protoc`, `git`, `tar`, `go`, `npm`, `npx`) with `MockCommandRunner` in tests.
+- Mock external CLI calls (`buf`, `protoc`, `git`, `tar`, `go`, `pnpm`) with `MockCommandRunner` in tests.
 - Register new BSR module mappings in `defaultBsrModuleMap` (`buf_resolver.go`); never hardcode mappings in generators.
 - Generate `buf.yaml` and `buf.gen.yaml` dynamically in the target workspace and clean them up after generation.
 - Keep the embedded template filename `template/proto-doc-tempate.mustache` (load-bearing spelling).

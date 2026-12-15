@@ -186,15 +186,14 @@ func TestOfflineDependencyCommands(t *testing.T) {
 	t.Setenv("PATH", bin)
 	cfg := &config.Config{SdkGeneration: config.SdkGenerationConfig{OfflineMode: true, NpmCachePath: filepath.Join(bin, "npm-cache"), GoModCachePath: filepath.Join(bin, "go-cache")}}
 	svc := NewService(nil, nil, nil, cfg).(*service)
-	// A missing local depcheck must never launch npx.
+	// No imports present: must not invoke any external tool.
 	require.NoError(t, svc.installJsDependencies(t.Context(), dir))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "service.ts"), []byte(`import { proto3 } from "@bufbuild/protobuf";`), 0o600))
 	for name, script := range map[string]string{
 		"go": `test "$GOPROXY:$GOSUMDB:$GOTOOLCHAIN:$GOMODCACHE" = "off:off:local:$PATH/go-cache" || exit 1
 printf '%s\n' "$*" >> go-commands`,
-		"depcheck": `test "$1" = --json || exit 1
-printf '%s' '{"missing":{"@bufbuild/protobuf":["service.ts"]}}'`,
-		"npm": `test "$npm_config_cache:$npm_config_offline" = "$PATH/npm-cache:true" || exit 1
-printf '%s' "$*" > npm-commands`,
+		"pnpm": `test "$pnpm_config_store_dir:$pnpm_config_cache_dir:$pnpm_config_offline" = "$PATH/npm-cache/store:$PATH/npm-cache/cache:true" || exit 1
+printf '%s' "$*" > pnpm-commands`,
 	} {
 		require.NoError(t, os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+script+"\n"), 0o700))
 	}
@@ -204,18 +203,18 @@ printf '%s' "$*" > npm-commands`,
 	goCommands, err := os.ReadFile(filepath.Join(dir, "go-commands"))
 	require.NoError(t, err)
 	assert.Equal(t, "mod init localhost/sdk/org/repo/commit/go-protobuf\nmod tidy\n", string(goCommands))
-	npmCommands, err := os.ReadFile(filepath.Join(dir, "npm-commands"))
+	pnpmCommands, err := os.ReadFile(filepath.Join(dir, "pnpm-commands"))
 	require.NoError(t, err)
-	assert.Equal(t, "install --save --offline --ignore-scripts --no-audit @bufbuild/protobuf", string(npmCommands))
+	assert.Equal(t, "add --offline --ignore-scripts @bufbuild/protobuf", string(pnpmCommands))
 	runner := sdkgenerator.NewMockCommandRunner()
 	runner.RunCombinedFunc = func(ctx context.Context, name string, args []string, dir string) ([]byte, error) {
 		deadline, ok := ctx.Deadline()
 		assert.True(t, ok)
 		assert.LessOrEqual(t, time.Until(deadline), 30*time.Second)
-		return []byte(`{"missing":{}}`), nil
+		return nil, nil
 	}
 	svc.runner = runner
 	require.NoError(t, svc.installJsDependencies(context.Background(), dir))
 	require.Len(t, runner.Calls, 1)
-	assert.Equal(t, "depcheck", filepath.Base(runner.Calls[0].Name))
+	assert.Equal(t, "pnpm", filepath.Base(runner.Calls[0].Name))
 }

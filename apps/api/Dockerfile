@@ -6,12 +6,28 @@ ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build <<'EOF'
 set -eu
 export GOFLAGS='-trimpath -ldflags=-s'
-go install github.com/bufbuild/buf/cmd/buf@v1.76.0
+mkdir -p /tools
+# Build buf and protoc-gen-doc with patched transitive Go dependencies.
+mkdir /tmp/build-buf && (
+  cd /tmp/build-buf
+  go mod init build-buf
+  go get -tool github.com/bufbuild/buf/cmd/buf@v1.76.0
+  go get golang.org/x/net@v0.65.0
+  go build -o /tools/buf github.com/bufbuild/buf/cmd/buf
+)
+mkdir /tmp/build-doc && (
+  cd /tmp/build-doc
+  go mod init build-doc
+  go get -tool github.com/pseudomuto/protoc-gen-doc/cmd/protoc-gen-doc@v1.5.1
+  go get golang.org/x/crypto@v0.61.0 \
+         google.golang.org/protobuf@v1.36.12 \
+         github.com/golang/protobuf@v1.5.4 \
+         github.com/gogo/protobuf@v1.3.2
+  go build -o /tools/protoc-gen-doc github.com/pseudomuto/protoc-gen-doc/cmd/protoc-gen-doc
+)
 go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
 go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
 go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-go install github.com/pseudomuto/protoc-gen-doc/cmd/protoc-gen-doc@v1.5.1
-mkdir /tools
 find /go/bin -type f -exec cp {} /tools/ \;
 # go mod tidy needs the standard library sources but not the compiler toolchain.
 go build -o /tools/go cmd/go
@@ -34,8 +50,11 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /api ./apps/api
 
 FROM --platform=$BUILDPLATFORM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS js-tools
+# Pure-JS pnpm 10 runs on Bookworm's Node 18 across all six API architectures;
+# strip its bundled node-gyp payload (unused for pure JS/TS SDK installs).
 RUN npm install --global --prefix /tools --ignore-scripts --omit=optional --no-audit --no-fund \
-    npm@10.9.4 depcheck@1.4.7 @bufbuild/protoc-gen-es@1.10.1 @connectrpc/protoc-gen-connect-es@1.7.0
+    pnpm@10.34.10 @bufbuild/protoc-gen-es@1.10.1 @connectrpc/protoc-gen-connect-es@1.7.0 \
+    && rm -rf /tools/lib/node_modules/pnpm/dist/node_modules /tools/lib/node_modules/pnpm/dist/node-gyp-bin
 
 # Upstream C# and JS binaries do not cover the full API release matrix.
 FROM --platform=$BUILDPLATFORM rust:1.92-bookworm@sha256:e90e846de4124376164ddfbaab4b0774c7bdeef5e738866295e5a90a34a307a2 AS native-tools
@@ -133,7 +152,7 @@ protoc-gen-tonic 0.5.0
 protoc-gen-grpc-java 1.41.3
 grpc_csharp_plugin 1.60.2
 protoc-gen-grpc 1.60.2
-depcheck 1.4.7
+pnpm 10.34.10
 VERSIONS
 printf '\n}\n' >>"$manifest"
 useradd --uid 10001 --create-home hasir
