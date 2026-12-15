@@ -3,6 +3,24 @@ entries:
   hasir:
   - apiVersion: v2
     appVersion: 1.4.0
+    created: "2026-12-15T13:27:56.606176+03:00"
+    dependencies:
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: https://charts.bitnami.com/bitnami
+      version: 15.5.3
+    description: A Helm chart for deploying the Hasir stack on Kubernetes
+    digest: c045e20c86e79bdb5b3bdc424710e592dcc63a1a1919a40dec618498f87f3626
+    icon: https://raw.githubusercontent.com/lynicis/hasir/refs/heads/main/packages/ui/src/assets/logo.webp
+    maintainers:
+    - name: lynicis
+    name: hasir
+    type: application
+    urls:
+    - https://github.com/lynicis/hasir/releases/download/hasir-chart-1.1.0/hasir-1.1.0.tgz
+    version: 1.1.0
+  - apiVersion: v2
+    appVersion: 1.4.0
     created: "2026-11-20T13:17:51.02973+03:00"
     dependencies:
     - condition: postgresql.enabled
@@ -32,4 +50,4 @@ entries:
     urls:
     - https://github.com/lynicis/hasir/releases/download/hasir-0.1.1/hasir-0.1.1.tgz
     version: 0.1.1
-generated: "2026-11-20T13:17:51.02517+03:00"
+generated: "2026-12-15T13:27:56.601523+03:00"
