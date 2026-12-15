@@ -2,7 +2,7 @@ apiVersion: v2
 name: hasir
 description: A Helm chart for deploying the Hasir stack on Kubernetes
 type: application
-version: 0.2.0
+version: 1.1.0
 appVersion: "1.4.0"
 icon: "https://raw.githubusercontent.com/lynicis/hasir/refs/heads/main/packages/ui/src/assets/logo.webp"
 maintainers:

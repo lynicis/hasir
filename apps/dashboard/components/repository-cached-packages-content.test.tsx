@@ -6,7 +6,7 @@ import {
 } from "@hasir/proto/gen/js/registry/v1/registry_pb"
 import { getRepositoryCachedPackages } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
 import { getMembers } from "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 import { timestampFromDate } from "@bufbuild/protobuf/wkt"
 import { Role } from "@hasir/proto/gen/js/shared/role_pb"
@@ -244,12 +244,11 @@ describe("RepositoryCachedPackagesContent", () => {
   })
 
   it("disables refresh while it is in flight and refetches after success", async () => {
-    const user = userEvent.setup()
     const deferred = Promise.withResolvers<void>()
     client.refreshRepositoryCachedPackage.mockReturnValueOnce(deferred.promise)
     renderCache()
     const button = screen.getByRole("button", { name: /Refresh buf/ })
-    await user.click(button)
+    fireEvent.click(button)
     expect(client.refreshRepositoryCachedPackage).toHaveBeenCalledWith({
       repositoryId,
       packageId: entry.id,
@@ -257,8 +256,10 @@ describe("RepositoryCachedPackagesContent", () => {
     expect(button).toBeDisabled()
     expect(within(button).getByRole("status")).toBeInTheDocument()
     expect(refetch).not.toHaveBeenCalled()
-    deferred.resolve()
-    await waitFor(() => expect(button).toBeEnabled())
+    await act(async () => {
+      deferred.resolve()
+    })
+    expect(button).toBeEnabled()
     expect(refetch).toHaveBeenCalledTimes(1)
     expect(feedback.success).toHaveBeenCalledWith("Package refreshed")
   })
