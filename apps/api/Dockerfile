@@ -57,7 +57,7 @@ RUN npm install --global --prefix /tools --ignore-scripts --omit=optional --no-a
     && rm -rf /tools/lib/node_modules/pnpm/dist/node_modules /tools/lib/node_modules/pnpm/dist/node-gyp-bin
 
 # Upstream C# and JS binaries do not cover the full API release matrix.
-FROM --platform=$BUILDPLATFORM rust:1.92-bookworm@sha256:e90e846de4124376164ddfbaab4b0774c7bdeef5e738866295e5a90a34a307a2 AS native-tools
+FROM --platform=$BUILDPLATFORM rust:1.99-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS native-tools
 ADD --checksum=sha256:8e91230f428e83d062a958e95950599e07fe60b7f13aec288215bf9423936290 https://codeload.github.com/grpc/grpc/tar.gz/refs/tags/v1.60.2 /grpc.tar.gz
 ADD --checksum=sha256:35bca1729532b0a77280bf28ab5937438e3dcccd6b31a282d9ae84c896b6f6e3 https://codeload.github.com/protocolbuffers/protobuf-javascript/tar.gz/refs/tags/v3.21.2 /js.tar.gz
 # Bookworm's libprotoc-dev omits internal headers used by the JS generator.
