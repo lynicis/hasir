@@ -49,7 +49,7 @@ ARG TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /api ./apps/api
 
-FROM --platform=$BUILDPLATFORM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS js-tools
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS js-tools
 # Pure-JS pnpm 10 runs on Bookworm's Node 18 across all six API architectures;
 # strip its bundled node-gyp payload (unused for pure JS/TS SDK installs).
 RUN npm install --global --prefix /tools --ignore-scripts --omit=optional --no-audit --no-fund \
