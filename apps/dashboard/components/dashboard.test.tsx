@@ -1,37 +1,19 @@
+import { getOrganizations } from "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery"
+import { getRepositories } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 import { render, screen, waitFor } from "@testing-library/react"
+import * as connectQuery from "@connectrpc/connect-query"
 import userEvent from "@testing-library/user-event"
+import { toast } from "sonner"
+
+import { spyMethod } from "@/test/spy-method"
 
 import { Dashboard } from "./dashboard"
 
-const toastError = vi.fn()
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: vi.fn(),
-    error: toastError,
-    info: vi.fn(),
-  },
-}))
-
-const mockUseQuery = vi.fn()
-
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: (...args: unknown[]) => mockUseQuery(...args),
-}))
-
-vi.mock(
-  "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery",
-  () => ({
-    getOrganizations: { name: "getOrganizations" },
-  })
-)
-
-vi.mock(
-  "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery",
-  () => ({
-    getRepositories: { name: "getRepositories" },
-  })
-)
+let toastErrorSpy: ReturnType<typeof spyMethod>
+let toastError: ReturnType<typeof spyMethod>["spy"]
+let useQuerySpy: ReturnType<typeof spyMethod>
+let mockUseQuery: ReturnType<typeof spyMethod>["spy"]
 
 const mockedUseSession = vi.fn()
 
@@ -77,17 +59,20 @@ const mockRepositoriesWithPagination = {
 
 describe("Dashboard", () => {
   beforeEach(() => {
+    toastErrorSpy = spyMethod(toast, "error")
+    toastError = toastErrorSpy.spy
+    toastError.mockImplementation(() => "" as never)
+    useQuerySpy = spyMethod(connectQuery, "useQuery")
+    mockUseQuery = useQuerySpy.spy
     globalThis.__sessionMock = () => mockedUseSession()
     mockedUseSession.mockReturnValue({
       session: { user: { id: "user-123" } },
       loading: false,
       refreshSession: vi.fn(),
     } as never)
-    mockUseQuery.mockReset()
-    toastError.mockReset()
 
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: mockOrganizationsWithPagination,
           isLoading: false,
@@ -95,7 +80,7 @@ describe("Dashboard", () => {
           refetch: vi.fn(),
         }
       }
-      if (schema.name === "getRepositories") {
+      if (schema === getRepositories) {
         return {
           data: mockRepositoriesWithPagination,
           isLoading: false,
@@ -104,7 +89,12 @@ describe("Dashboard", () => {
         }
       }
       return { data: null, isLoading: false, error: null }
-    })
+    }) as never)
+  })
+
+  afterEach(() => {
+    useQuerySpy.restore()
+    toastErrorSpy.restore()
   })
 
   it("links to readable organization and repository addresses", () => {
@@ -179,7 +169,7 @@ describe("Dashboard", () => {
     render(<Dashboard />)
 
     const repositoriesCall = mockUseQuery.mock.calls.find(
-      (call) => call[0]?.name === "getRepositories"
+      (call: unknown[]) => call[0] === getRepositories
     )
 
     expect(repositoriesCall).toBeDefined()
@@ -195,7 +185,7 @@ describe("Dashboard", () => {
     render(<Dashboard />)
 
     const organizationsCall = mockUseQuery.mock.calls.find(
-      (call) => call[0]?.name === "getOrganizations"
+      (call: unknown[]) => call[0] === getOrganizations
     )
 
     expect(organizationsCall).toBeDefined()
@@ -221,7 +211,7 @@ describe("Dashboard", () => {
     await user.click(screen.getByRole("button", { name: "Hasir Labs" }))
 
     const repositoriesCalls = mockUseQuery.mock.calls.filter(
-      (call) => call[0]?.name === "getRepositories"
+      (call: unknown[]) => call[0] === getRepositories
     )
     const lastCall = repositoriesCalls[repositoriesCalls.length - 1]
 
@@ -255,8 +245,8 @@ describe("Dashboard", () => {
   })
 
   it("shows 'No repositories found' when there are no repositories", async () => {
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: { organizations: mockOrganizations },
           isLoading: false,
@@ -264,7 +254,7 @@ describe("Dashboard", () => {
           refetch: vi.fn(),
         }
       }
-      if (schema.name === "getRepositories") {
+      if (schema === getRepositories) {
         return {
           data: { repositories: [] },
           isLoading: false,
@@ -273,7 +263,7 @@ describe("Dashboard", () => {
         }
       }
       return { data: null, isLoading: false, error: null, refetch: vi.fn() }
-    })
+    }) as never)
 
     render(<Dashboard />)
 
@@ -283,8 +273,8 @@ describe("Dashboard", () => {
   })
 
   it("shows error toast when fetching repositories fails", async () => {
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: { organizations: mockOrganizations },
           isLoading: false,
@@ -292,7 +282,7 @@ describe("Dashboard", () => {
           refetch: vi.fn(),
         }
       }
-      if (schema.name === "getRepositories") {
+      if (schema === getRepositories) {
         return {
           data: undefined,
           isLoading: false,
@@ -301,7 +291,7 @@ describe("Dashboard", () => {
         }
       }
       return { data: null, isLoading: false, error: null, refetch: vi.fn() }
-    })
+    }) as never)
 
     render(<Dashboard />)
 
@@ -313,8 +303,8 @@ describe("Dashboard", () => {
   })
 
   it("shows error toast when fetching organizations fails", async () => {
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: undefined,
           isLoading: false,
@@ -322,7 +312,7 @@ describe("Dashboard", () => {
           refetch: vi.fn(),
         }
       }
-      if (schema.name === "getRepositories") {
+      if (schema === getRepositories) {
         return {
           data: { repositories: mockRepositories },
           isLoading: false,
@@ -331,7 +321,7 @@ describe("Dashboard", () => {
         }
       }
       return { data: null, isLoading: false, error: null, refetch: vi.fn() }
-    })
+    }) as never)
 
     render(<Dashboard />)
 
@@ -364,7 +354,7 @@ describe("Dashboard", () => {
     await user.click(screen.getByRole("button", { name: /all organizations/i }))
 
     const repositoriesCalls = mockUseQuery.mock.calls.filter(
-      (call) => call[0]?.name === "getRepositories"
+      (call: unknown[]) => call[0] === getRepositories
     )
     const lastCall = repositoriesCalls[repositoriesCalls.length - 1]
 
@@ -417,8 +407,8 @@ describe("Dashboard", () => {
     })
 
     it("shows pagination when there are multiple pages", async () => {
-      mockUseQuery.mockImplementation((schema: { name: string }) => {
-        if (schema.name === "getOrganizations") {
+      mockUseQuery.mockImplementation(((schema: unknown) => {
+        if (schema === getOrganizations) {
           return {
             data: mockOrganizationsMultiPage,
             isLoading: false,
@@ -426,7 +416,7 @@ describe("Dashboard", () => {
             refetch: vi.fn(),
           }
         }
-        if (schema.name === "getRepositories") {
+        if (schema === getRepositories) {
           return {
             data: mockRepositoriesWithPagination,
             isLoading: false,
@@ -435,7 +425,7 @@ describe("Dashboard", () => {
           }
         }
         return { data: null, isLoading: false, error: null }
-      })
+      }) as never)
 
       render(<Dashboard />)
 
@@ -452,8 +442,8 @@ describe("Dashboard", () => {
     it("handles organization page changes correctly", async () => {
       const user = userEvent.setup()
 
-      mockUseQuery.mockImplementation((schema: { name: string }) => {
-        if (schema.name === "getOrganizations") {
+      mockUseQuery.mockImplementation(((schema: unknown) => {
+        if (schema === getOrganizations) {
           return {
             data: mockOrganizationsMultiPage,
             isLoading: false,
@@ -461,7 +451,7 @@ describe("Dashboard", () => {
             refetch: vi.fn(),
           }
         }
-        if (schema.name === "getRepositories") {
+        if (schema === getRepositories) {
           return {
             data: mockRepositoriesWithPagination,
             isLoading: false,
@@ -470,7 +460,7 @@ describe("Dashboard", () => {
           }
         }
         return { data: null, isLoading: false, error: null }
-      })
+      }) as never)
 
       render(<Dashboard />)
 
@@ -481,7 +471,7 @@ describe("Dashboard", () => {
       await user.click(screen.getByRole("button", { name: "2" }))
 
       const orgCalls = mockUseQuery.mock.calls.filter(
-        (call) => call[0]?.name === "getOrganizations"
+        (call: unknown[]) => call[0] === getOrganizations
       )
       const lastOrgCall = orgCalls[orgCalls.length - 1]
 
@@ -496,8 +486,8 @@ describe("Dashboard", () => {
     it("resets repository page to 1 when organization changes", async () => {
       const user = userEvent.setup()
 
-      mockUseQuery.mockImplementation((schema: { name: string }) => {
-        if (schema.name === "getOrganizations") {
+      mockUseQuery.mockImplementation(((schema: unknown) => {
+        if (schema === getOrganizations) {
           return {
             data: mockOrganizationsMultiPage,
             isLoading: false,
@@ -505,7 +495,7 @@ describe("Dashboard", () => {
             refetch: vi.fn(),
           }
         }
-        if (schema.name === "getRepositories") {
+        if (schema === getRepositories) {
           return {
             data: { repositories: mockRepositories, totalPage: 2 },
             isLoading: false,
@@ -514,7 +504,7 @@ describe("Dashboard", () => {
           }
         }
         return { data: null, isLoading: false, error: null }
-      })
+      }) as never)
 
       render(<Dashboard />)
 
@@ -527,7 +517,7 @@ describe("Dashboard", () => {
       await user.click(screen.getByRole("button", { name: "Acme Corp" }))
 
       const repoCalls = mockUseQuery.mock.calls.filter(
-        (call) => call[0]?.name === "getRepositories"
+        (call: unknown[]) => call[0] === getRepositories
       )
       const lastRepoCall = repoCalls[repoCalls.length - 1]
 
@@ -541,8 +531,8 @@ describe("Dashboard", () => {
     })
 
     it("disables pagination controls during loading", async () => {
-      mockUseQuery.mockImplementation((schema: { name: string }) => {
-        if (schema.name === "getOrganizations") {
+      mockUseQuery.mockImplementation(((schema: unknown) => {
+        if (schema === getOrganizations) {
           return {
             data: mockOrganizationsMultiPage,
             isLoading: true,
@@ -550,7 +540,7 @@ describe("Dashboard", () => {
             refetch: vi.fn(),
           }
         }
-        if (schema.name === "getRepositories") {
+        if (schema === getRepositories) {
           return {
             data: mockRepositoriesWithPagination,
             isLoading: false,
@@ -559,7 +549,7 @@ describe("Dashboard", () => {
           }
         }
         return { data: null, isLoading: false, error: null }
-      })
+      }) as never)
 
       render(<Dashboard />)
 
