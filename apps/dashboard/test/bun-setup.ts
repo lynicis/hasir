@@ -61,7 +61,11 @@ if (typeof Element.prototype.releasePointerCapture === "undefined") {
 /* --- Global test mock registries --- */
 // @connectrpc/connect-query
 (globalThis as any).__connectQueryMocks = new Map<string, () => any>();
-(globalThis as any).__defaultUseQuery = () => ({ data: null, isLoading: false });
+(globalThis as any).__defaultUseQuery = () => ({
+  data: null,
+  isLoading: false,
+  refetch: mock().mockResolvedValue({}),
+});
 
 mock.module("@connectrpc/connect-query", () => {
   const map = (globalThis as any).__connectQueryMocks as Map<string, () => any>;

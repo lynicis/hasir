@@ -1,48 +1,31 @@
 
+import { getOrganizations } from "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb";
 import { render, screen, waitFor } from "@testing-library/react";
+import * as connectQuery from "@connectrpc/connect-query";
 import { ConnectError, Code } from "@connectrpc/connect";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
-import { useClient } from "@/lib/use-client";
+import * as registryStoreModule from "@/stores/registry-store";
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import { RepositoryDialogForm } from "./repository-dialog-form";
 
-const toastSuccess = vi.fn();
-const toastError = vi.fn();
-
-vi.mock("@/lib/use-client", () => ({
-  useClient: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: toastSuccess,
-    error: toastError,
-  },
-}));
-
-const mockUseQuery = vi.fn();
-
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: (...args: unknown[]) => mockUseQuery(...args),
-}));
-
-const mockUseRegistryStore = vi.fn();
-
-vi.mock("@/stores/registry-store", () => ({
-  useRegistryStore: (...args: unknown[]) => mockUseRegistryStore(...args),
-}));
-
-vi.mock(
-  "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery",
-  () => ({
-    getOrganizations: { name: "getOrganizations" },
-  })
-);
+let toastSuccessSpy: ReturnType<typeof spyMethod>;
+let toastErrorSpy: ReturnType<typeof spyMethod>;
+let toastSuccess: ReturnType<typeof spyMethod>["spy"];
+let toastError: ReturnType<typeof spyMethod>["spy"];
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let mockUseQuery: ReturnType<typeof spyMethod>["spy"];
+let useClientSpy: ReturnType<typeof spyMethod>;
+let mockedUseClient: ReturnType<typeof spyMethod>["spy"];
+let useRegistryStoreSpy: ReturnType<typeof spyMethod>;
+let mockUseRegistryStore: ReturnType<typeof spyMethod>["spy"];
 
 const mockCreateRepository = vi.fn();
-const mockedUseClient = useClient as unknown as Mock;
 
 const mockOrganizations = [
   { id: "org-1", name: "Acme Corp" },
@@ -52,18 +35,25 @@ const mockOrganizations = [
 
 describe("RepositoryDialogForm", () => {
   beforeEach(() => {
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    mockedUseClient = useClientSpy.spy;
     mockedUseClient.mockReturnValue({
       createRepository: mockCreateRepository,
     } as never);
+    toastSuccessSpy = spyMethod(toast, "success");
+    toastErrorSpy = spyMethod(toast, "error");
+    toastSuccess = toastSuccessSpy.spy;
+    toastError = toastErrorSpy.spy;
+    toastSuccess.mockImplementation(() => "" as never);
+    toastError.mockImplementation(() => "" as never);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    mockUseQuery = useQuerySpy.spy;
+    useRegistryStoreSpy = spyMethod(registryStoreModule, "useRegistryStore");
+    mockUseRegistryStore = useRegistryStoreSpy.spy;
     mockCreateRepository.mockReset();
-    toastSuccess.mockReset();
-    toastError.mockReset();
-    mockUseQuery.mockReset();
 
-    mockUseRegistryStore.mockReset();
-
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: { organizations: mockOrganizations },
           isLoading: false,
@@ -71,17 +61,25 @@ describe("RepositoryDialogForm", () => {
         };
       }
       return { data: null, isLoading: false, error: null };
-    });
+    }) as never);
 
-    mockUseRegistryStore.mockImplementation(
-      (selector: (state: unknown) => unknown) =>
-        selector({
-          organizationsVersion: 0,
-          repositoriesVersion: 0,
-          invalidateOrganizations: vi.fn(),
-          invalidateRepositories: vi.fn(),
-        })
-    );
+    mockUseRegistryStore.mockImplementation(((
+      selector: (state: unknown) => unknown
+    ) =>
+      selector({
+        organizationsVersion: 0,
+        repositoriesVersion: 0,
+        invalidateOrganizations: vi.fn(),
+        invalidateRepositories: vi.fn(),
+      })) as never);
+  });
+
+  afterEach(() => {
+    useQuerySpy.restore();
+    useRegistryStoreSpy.restore();
+    useClientSpy.restore();
+    toastSuccessSpy.restore();
+    toastErrorSpy.restore();
   });
 
   function setup(open = true) {
@@ -318,8 +316,8 @@ describe("RepositoryDialogForm", () => {
   });
 
   it("shows loading state when organizations are being fetched", () => {
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: undefined,
           isLoading: true,
@@ -327,7 +325,7 @@ describe("RepositoryDialogForm", () => {
         };
       }
       return { data: null, isLoading: false, error: null };
-    });
+    }) as never);
 
     setup(true);
 
@@ -340,8 +338,8 @@ describe("RepositoryDialogForm", () => {
   it("refetches organizations when organizationsVersion changes", async () => {
     const refetchOrganizations = vi.fn();
 
-    mockUseQuery.mockImplementation((schema: { name: string }) => {
-      if (schema.name === "getOrganizations") {
+    mockUseQuery.mockImplementation(((schema: unknown) => {
+      if (schema === getOrganizations) {
         return {
           data: { organizations: mockOrganizations },
           isLoading: false,
@@ -350,17 +348,17 @@ describe("RepositoryDialogForm", () => {
         };
       }
       return { data: null, isLoading: false, error: null };
-    });
+    }) as never);
 
-    mockUseRegistryStore.mockImplementation(
-      (selector: (state: unknown) => unknown) =>
-        selector({
-          organizationsVersion: 1,
-          repositoriesVersion: 0,
-          invalidateOrganizations: vi.fn(),
-          invalidateRepositories: vi.fn(),
-        })
-    );
+    mockUseRegistryStore.mockImplementation(((
+      selector: (state: unknown) => unknown
+    ) =>
+      selector({
+        organizationsVersion: 1,
+        repositoriesVersion: 0,
+        invalidateOrganizations: vi.fn(),
+        invalidateRepositories: vi.fn(),
+      })) as never);
 
     setup(true);
 
