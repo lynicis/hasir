@@ -7,30 +7,54 @@ import {
 import { getRepositoryCachedPackages } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
 import { getMembers } from "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "bun:test"
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 import { timestampFromDate } from "@bufbuild/protobuf/wkt"
 import { Role } from "@hasir/proto/gen/js/shared/role_pb"
+import * as connectQuery from "@connectrpc/connect-query"
 import userEvent from "@testing-library/user-event"
 import { ConnectError } from "@connectrpc/connect"
 import { create } from "@bufbuild/protobuf"
+import { toast } from "sonner"
 
 import { ResourceAddressProvider } from "@/lib/resource-address"
 import { RepositoryContext } from "@/lib/repository-context"
+import * as useClientModule from "@/lib/use-client"
 
 import RepositoryCachedPackagesContent from "./repository-cached-packages-content"
 
-const queries = vi.fn()
+function spyMethod<T extends object, K extends keyof T>(target: T, key: K) {
+  const current = target[key] as {
+    getMockImplementation?: () => ((...args: unknown[]) => unknown) | undefined
+  }
+  const previous = current?.getMockImplementation?.()
+  const spy = vi.spyOn(target, key as never)
+  spy.mockClear()
+  return {
+    spy,
+    restore() {
+      spy.mockClear()
+      // In Bun, spyOn() on an existing mock() returns the same mock instance,
+      // and mockRestore() clears its implementation instead of restoring it.
+      if (previous) spy.mockImplementation(previous as never)
+      else spy.mockRestore()
+    },
+  }
+}
+
 const client = {
   cacheRepositoryPackage: vi.fn(),
   refreshRepositoryCachedPackage: vi.fn(),
   deleteRepositoryCachedPackage: vi.fn(),
 }
-const feedback = { success: vi.fn(), error: vi.fn() }
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: (...args: unknown[]) => queries(...args),
-}))
-vi.mock("@/lib/use-client", () => ({ useClient: () => client }))
-vi.mock("sonner", () => ({ toast: feedback }))
+let querySpy: ReturnType<typeof spyMethod>
+let queries: ReturnType<typeof spyMethod>["spy"]
+let useClientSpy: ReturnType<typeof spyMethod>
+let toastSuccessSpy: ReturnType<typeof spyMethod>
+let toastErrorSpy: ReturnType<typeof spyMethod>
+let feedback: {
+  success: ReturnType<typeof spyMethod>["spy"]
+  error: ReturnType<typeof spyMethod>["spy"]
+}
 
 const repositoryId = "repo-id"
 const organizationId = "org-id"
@@ -91,9 +115,19 @@ beforeEach(() => {
   })
   for (const fn of Object.values(client)) fn.mockReset().mockResolvedValue({})
   refetch.mockReset().mockResolvedValue({})
-  feedback.success.mockClear()
-  feedback.error.mockClear()
-  queries.mockReset().mockImplementation((method: unknown) => {
+  useClientSpy = spyMethod(useClientModule, "useClient")
+  useClientSpy.spy.mockReturnValue(client as never)
+  toastSuccessSpy = spyMethod(toast, "success")
+  toastErrorSpy = spyMethod(toast, "error")
+  toastSuccessSpy.spy.mockImplementation(() => "" as never)
+  toastErrorSpy.spy.mockImplementation(() => "" as never)
+  feedback = {
+    success: toastSuccessSpy.spy,
+    error: toastErrorSpy.spy,
+  }
+  querySpy = spyMethod(connectQuery, "useQuery")
+  queries = querySpy.spy
+  queries.mockImplementation(((method: unknown) => {
     if (method === getMembers)
       return {
         data: {
@@ -111,7 +145,14 @@ beforeEach(() => {
         refetch,
       }
     throw new Error("Unexpected query")
-  })
+  }) as never)
+})
+
+afterEach(() => {
+  querySpy.restore()
+  useClientSpy.restore()
+  toastSuccessSpy.restore()
+  toastErrorSpy.restore()
 })
 
 describe("RepositoryCachedPackagesContent", () => {
