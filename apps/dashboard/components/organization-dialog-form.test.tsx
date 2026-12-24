@@ -1,46 +1,55 @@
 
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import { Role } from "@hasir/proto/gen/js/shared/role_pb";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
+
+import * as registryStoreModule from "@/stores/registry-store";
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import { OrganizationDialogForm } from "./organization-dialog-form";
 
-const toastSuccess = vi.fn();
-const toastError = vi.fn();
+let toastSuccessSpy: ReturnType<typeof spyMethod>;
+let toastErrorSpy: ReturnType<typeof spyMethod>;
+let toastSuccess: ReturnType<typeof spyMethod>["spy"];
+let toastError: ReturnType<typeof spyMethod>["spy"];
+let useClientSpy: ReturnType<typeof spyMethod>;
+let useRegistryStoreSpy: ReturnType<typeof spyMethod>;
 
 const mockInvalidateOrganizations = vi.fn();
-
 const mockCreateOrganization = vi.fn();
-const mockUseClientFn = vi.fn().mockReturnValue({
-  createOrganization: mockCreateOrganization,
-});
-
-vi.mock("@/lib/use-client", () => ({
-  useClient: mockUseClientFn,
-}));
-
-vi.mock("@/stores/registry-store", () => ({
-  useRegistryStore: (selector: (state: { invalidateOrganizations: () => void }) => void) =>
-    selector({ invalidateOrganizations: mockInvalidateOrganizations }),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: toastSuccess,
-    error: toastError,
-  },
-}));
 
 describe("OrganizationDialogForm", () => {
   beforeEach(() => {
-    mockUseClientFn.mockReturnValue({
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    useClientSpy.spy.mockReturnValue({
       createOrganization: mockCreateOrganization,
     } as never);
+    useRegistryStoreSpy = spyMethod(registryStoreModule, "useRegistryStore");
+    useRegistryStoreSpy.spy.mockImplementation(((
+      selector: (state: { invalidateOrganizations: () => void }) => unknown
+    ) =>
+      selector({
+        invalidateOrganizations: mockInvalidateOrganizations,
+      })) as never);
+    toastSuccessSpy = spyMethod(toast, "success");
+    toastErrorSpy = spyMethod(toast, "error");
+    toastSuccess = toastSuccessSpy.spy;
+    toastError = toastErrorSpy.spy;
+    toastSuccess.mockImplementation(() => "" as never);
+    toastError.mockImplementation(() => "" as never);
     mockCreateOrganization.mockReset();
     mockInvalidateOrganizations.mockReset();
-    toastSuccess.mockReset();
-    toastError.mockReset();
+  });
+
+  afterEach(() => {
+    useRegistryStoreSpy.restore();
+    useClientSpy.restore();
+    toastSuccessSpy.restore();
+    toastErrorSpy.restore();
   });
 
   function setup(open = true) {

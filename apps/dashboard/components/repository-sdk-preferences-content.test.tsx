@@ -2,44 +2,29 @@ import {
   type Repository,
   SDK,
 } from "@hasir/proto/gen/js/registry/v1/registry_pb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import * as connectQueryActual from "@connectrpc/connect-query";
-import { TransportProvider } from "@connectrpc/connect-query";
+import * as connectQuery from "@connectrpc/connect-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as nextNavigation from "next/navigation";
+import { toast } from "sonner";
 
 import { RepositoryContext } from "@/lib/repository-context";
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import RepositorySdkPreferencesContent from "./repository-sdk-preferences-content";
 
-vi.mock("next/navigation", () => ({
-  useParams: () => ({ repositoryId: "repo-123" }),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
-  },
-}));
+let useParamsSpy: ReturnType<typeof spyMethod>;
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let useClientSpy: ReturnType<typeof spyMethod>;
+let toastSuccessSpy: ReturnType<typeof spyMethod>;
+let toastErrorSpy: ReturnType<typeof spyMethod>;
+let toastInfoSpy: ReturnType<typeof spyMethod>;
 
 const mockUpdateSdkPreferences = vi.fn().mockResolvedValue({});
-
-vi.mock("@/lib/use-client", () => ({
-  useClient: () => ({
-    updateSdkPreferences: mockUpdateSdkPreferences,
-  }),
-}));
-
-vi.mock("@connectrpc/connect-query", () => ({
-  ...connectQueryActual,
-  useQuery: vi.fn(() => ({
-    data: { id: "org-123" },
-    isLoading: false,
-  })),
-}));
 
 const mockRepository: Repository = {
   $typeName: "registry.v1.Repository",
@@ -66,12 +51,27 @@ describe("RepositorySdkPreferencesContent", () => {
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <TransportProvider transport={transport}>
+    <connectQuery.TransportProvider transport={transport}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </TransportProvider>
+    </connectQuery.TransportProvider>
   );
 
   beforeEach(() => {
+    useParamsSpy = spyMethod(nextNavigation, "useParams");
+    useParamsSpy.spy.mockReturnValue({ repositoryId: "repo-123" } as never);
+    toastSuccessSpy = spyMethod(toast, "success");
+    toastErrorSpy = spyMethod(toast, "error");
+    toastInfoSpy = spyMethod(toast, "info");
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    useClientSpy.spy.mockReturnValue({
+      updateSdkPreferences: mockUpdateSdkPreferences,
+    } as never);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    useQuerySpy.spy.mockReturnValue({
+      data: { id: "org-123" },
+      isLoading: false,
+    } as never);
+
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -79,6 +79,15 @@ describe("RepositorySdkPreferencesContent", () => {
     });
     mockUpdateSdkPreferences.mockClear();
     mockUpdateSdkPreferences.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    useParamsSpy.restore();
+    useQuerySpy.restore();
+    useClientSpy.restore();
+    toastSuccessSpy.restore();
+    toastErrorSpy.restore();
+    toastInfoSpy.restore();
   });
 
   it("renders the page heading and description", () => {

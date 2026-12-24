@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { TransportProvider } from "@connectrpc/connect-query";
+import * as connectQuery from "@connectrpc/connect-query";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { render, screen } from "@testing-library/react";
+
+import { spyMethod } from "@/test/spy-method";
 
 import RepositoryCommitsContent from "./repository-commits-content";
 
@@ -73,14 +76,8 @@ const defaultMockCommits = {
   error: null,
 };
 
-const mockUseQuery = vi.fn(() => defaultMockCommits);
-
-import * as connectQueryActual from "@connectrpc/connect-query";
-
-vi.mock("@connectrpc/connect-query", () => ({
-  ...connectQueryActual,
-  useQuery: mockUseQuery,
-}));
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let mockUseQuery: ReturnType<typeof spyMethod>["spy"];
 
 describe("RepositoryCommitsContent", () => {
   let queryClient: QueryClient;
@@ -89,9 +86,9 @@ describe("RepositoryCommitsContent", () => {
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <TransportProvider transport={transport}>
+    <connectQuery.TransportProvider transport={transport}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </TransportProvider>
+    </connectQuery.TransportProvider>
   );
 
   beforeEach(() => {
@@ -100,7 +97,13 @@ describe("RepositoryCommitsContent", () => {
         queries: { retry: false },
       },
     });
-    mockUseQuery.mockReturnValue(defaultMockCommits);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    mockUseQuery = useQuerySpy.spy;
+    mockUseQuery.mockReturnValue(defaultMockCommits as never);
+  });
+
+  afterEach(() => {
+    useQuerySpy.restore();
   });
 
   it("renders the commit history card with title and description", () => {

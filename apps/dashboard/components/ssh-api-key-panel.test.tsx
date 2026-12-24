@@ -1,9 +1,21 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type mock,
+  vi,
+} from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import * as connectQueryActual from "@connectrpc/connect-query";
-import { TransportProvider } from "@connectrpc/connect-query";
+import * as connectQuery from "@connectrpc/connect-query";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
+
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import { SshApiKeyPanel } from "./ssh-api-key-panel";
 
@@ -12,15 +24,12 @@ type MockKey = {
   name: string;
 };
 
-const toastSuccess = vi.fn();
-const toastError = vi.fn();
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: toastSuccess,
-    error: toastError,
-  },
-}));
+let toastSuccessSpy: ReturnType<typeof spyMethod>;
+let toastErrorSpy: ReturnType<typeof spyMethod>;
+let toastSuccess: ReturnType<typeof spyMethod>["spy"];
+let toastError: ReturnType<typeof spyMethod>["spy"];
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let useClientSpy: ReturnType<typeof spyMethod>;
 
 const mockSshKeys = {
   data: { keys: [] as MockKey[], totalPage: 1 },
@@ -34,35 +43,12 @@ const mockApiKeys = {
   refetch: vi.fn(),
 };
 
-vi.mock("@connectrpc/connect-query", () => ({
-  ...connectQueryActual,
-  useQuery: vi.fn((queryFn: (...args: unknown[]) => unknown) => {
-    if (
-      queryFn.name === "getSshKeys" ||
-      queryFn.toString().includes("SshKey")
-    ) {
-      return mockSshKeys;
-    }
-    if (
-      queryFn.name === "getApiKeys" ||
-      queryFn.toString().includes("ApiKey")
-    ) {
-      return mockApiKeys;
-    }
-    return mockSshKeys;
-  }),
-}));
-
 const mockUserClient = {
   createSshKey: vi.fn(),
   revokeSshKey: vi.fn(),
   createApiKey: vi.fn(),
   revokeApiKey: vi.fn(),
 };
-
-vi.mock("@/lib/use-client", () => ({
-  useClient: () => mockUserClient,
-}));
 
 describe("SshApiKeyPanel", () => {
   let clipboardWriteTextSpy: ReturnType<typeof mock>;
@@ -72,14 +58,40 @@ describe("SshApiKeyPanel", () => {
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <TransportProvider transport={transport}>
+    <connectQuery.TransportProvider transport={transport}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </TransportProvider>
+    </connectQuery.TransportProvider>
   );
 
   beforeEach(() => {
-    toastSuccess.mockReset();
-    toastError.mockReset();
+    toastSuccessSpy = spyMethod(toast, "success");
+    toastErrorSpy = spyMethod(toast, "error");
+    toastSuccess = toastSuccessSpy.spy;
+    toastError = toastErrorSpy.spy;
+    toastSuccess.mockImplementation(() => "" as never);
+    toastError.mockImplementation(() => "" as never);
+
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    useClientSpy.spy.mockReturnValue(mockUserClient as never);
+
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    useQuerySpy.spy.mockImplementation(((
+      queryFn: (...args: unknown[]) => unknown
+    ) => {
+      if (
+        queryFn.name === "getSshKeys" ||
+        queryFn.toString().includes("SshKey")
+      ) {
+        return mockSshKeys;
+      }
+      if (
+        queryFn.name === "getApiKeys" ||
+        queryFn.toString().includes("ApiKey")
+      ) {
+        return mockApiKeys;
+      }
+      return mockSshKeys;
+    }) as never);
 
     queryClient = new QueryClient({
       defaultOptions: {
@@ -111,7 +123,10 @@ describe("SshApiKeyPanel", () => {
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
+    useQuerySpy.restore();
+    useClientSpy.restore();
+    toastSuccessSpy.restore();
+    toastErrorSpy.restore();
   });
 
   describe("Initial Rendering", () => {
