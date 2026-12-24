@@ -14,8 +14,8 @@
 |------|----------|
 | App Router entrypoints & metadata | `app/{layout,page}.tsx`, `app/{robots,sitemap}.ts` |
 | Landing sections | `components/` |
-| Vite + Vinext + Cloudflare config | `vite.config.ts`, `wrangler.jsonc` |
+| Vite + Vinext + Cloudflare config | `vite.config.ts`, `cloudflare.config.ts` |
 
 ## Key Conventions
-- Built with `vinext` + Vite + Cloudflare Workers (`wrangler`), not a standard Next.js server.
+- Built with `vinext` + Vite + Cloudflare Workers (`cf` CLI + `@cloudflare/vite-plugin` v2), not a standard Next.js server.
 - Auto-deploys to Cloudflare Workers on pushes to `main` touching `apps/landing/**` or `packages/ui/**` (`.github/workflows/deploy-landing.yml`); do not run `bun run deploy` unless asked.
