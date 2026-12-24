@@ -13,7 +13,7 @@
         "tsconfig.json",
         "next.config.ts",
         "vite.config.ts",
-        "wrangler.jsonc",
+        "cloudflare.config.ts",
         "go.mod",
         "go.sum"
       ],
@@ -21,6 +21,7 @@
         ".next/**",
         "!.next/cache/**",
         "!.next/dev/**",
+        ".cloudflare/output/**",
         "dist/**",
         "build/**",
         "api"
