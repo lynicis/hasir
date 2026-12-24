@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_apps_api_migrations_000014_enable_pg_trgm_extension_up_sql", "label": "000014_enable_pg_trgm_extension.up.sql", "file_type": "code", "source_file": "apps/api/migrations/000014_enable_pg_trgm_extension.up.sql", "source_location": null}], "edges": []}

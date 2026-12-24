@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_apps_api_migrations_000015_create_search_items_view_down_sql", "label": "000015_create_search_items_view.down.sql", "file_type": "code", "source_file": "apps/api/migrations/000015_create_search_items_view.down.sql", "source_location": null}], "edges": []}

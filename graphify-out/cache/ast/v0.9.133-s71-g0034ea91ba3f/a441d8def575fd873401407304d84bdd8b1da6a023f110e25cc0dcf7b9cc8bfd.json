@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_apps_api_migrations_000007_create_email_jobs_table_down_sql", "label": "000007_create_email_jobs_table.down.sql", "file_type": "code", "source_file": "apps/api/migrations/000007_create_email_jobs_table.down.sql", "source_location": null}], "edges": []}

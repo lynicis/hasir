@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_apps_api_migrations_000012_create_sdk_preferences_table_down_sql", "label": "000012_create_sdk_preferences_table.down.sql", "file_type": "code", "source_file": "apps/api/migrations/000012_create_sdk_preferences_table.down.sql", "source_location": null}], "edges": []}
