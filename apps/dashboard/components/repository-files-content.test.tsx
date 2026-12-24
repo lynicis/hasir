@@ -1,12 +1,16 @@
 import type { Repository } from "@hasir/proto/gen/js/registry/v1/registry_pb";
 
 import { getFileTree, getFilePreview } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { NodeType } from "@hasir/proto/gen/js/registry/v1/registry_pb";
 import { render, screen, waitFor } from "@testing-library/react";
+import * as connectQuery from "@connectrpc/connect-query";
 import userEvent from "@testing-library/user-event";
 import { ConnectError } from "@connectrpc/connect";
 
 import { RepositoryContext } from "@/lib/repository-context";
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import RepositoryFilesContent from "./repository-files-content";
 
@@ -19,19 +23,13 @@ vi.mock("react-syntax-highlighter/dist/esm/styles/prism", () => ({
 }));
 
 const mockGetFileTree = vi.fn();
-const mockUseQuery = vi.fn();
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let mockUseQuery: Mock<(...args: unknown[]) => unknown>;
+let useClientSpy: ReturnType<typeof spyMethod>;
 
 const mockClient = {
   getFileTree: mockGetFileTree,
 };
-
-vi.mock("@/lib/use-client", () => ({
-  useClient: () => mockClient,
-}));
-
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: (...args: unknown[]) => (mockUseQuery as (...args: unknown[]) => unknown)(...args),
-}));
 
 const mockRepository: Repository = {
   $typeName: "registry.v1.Repository",
@@ -148,6 +146,13 @@ function renderWithContext(component: React.ReactElement) {
 describe("RepositoryFilesContent", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    useClientSpy.spy.mockReturnValue(mockClient as never);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    mockUseQuery = useQuerySpy.spy as unknown as Mock<
+      (...args: unknown[]) => unknown
+    >;
 
     mockUseQuery.mockImplementation((method) => {
       if (method === getFileTree) {
@@ -605,5 +610,10 @@ describe("RepositoryFilesContent", () => {
       expect(screen.getByText(/2\.00 KB/)).toBeInTheDocument();
       expect(screen.getByText(/text\/plain/)).toBeInTheDocument();
     });
+  });
+
+  afterEach(() => {
+    useQuerySpy.restore();
+    useClientSpy.restore();
   });
 });
