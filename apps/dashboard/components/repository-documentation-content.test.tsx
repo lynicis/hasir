@@ -1,24 +1,20 @@
 import type { Repository } from "@hasir/proto/gen/js/registry/v1/registry_pb";
 
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as connectQuery from "@connectrpc/connect-query";
 import { render, screen } from "@testing-library/react";
+import * as nextNavigation from "next/navigation";
 
 import { RepositoryContext } from "@/lib/repository-context";
+import { spyMethod } from "@/test/spy-method";
 
 import RepositoryDocumentationContent from "./repository-documentation-content";
 
+let useParamsSpy: ReturnType<typeof spyMethod>;
+let useQuerySpy: ReturnType<typeof spyMethod>;
+
 const mockFetch = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useParams: () => ({ repositoryId: "repo-123" }),
-}));
-
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: () => ({
-    data: { id: "commit-abc123" },
-    isLoading: false,
-  }),
-}));
 
 function renderWithContext(
   ui: React.ReactElement,
@@ -50,6 +46,14 @@ function renderWithContext(
 
 describe("RepositoryDocumentationContent", () => {
   beforeEach(() => {
+    useParamsSpy = spyMethod(nextNavigation, "useParams");
+    useParamsSpy.spy.mockReturnValue({ repositoryId: "repo-123" } as never);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    useQuerySpy.spy.mockReturnValue({
+      data: { id: "commit-abc123" },
+      isLoading: false,
+    } as never);
+
     mockFetch.mockReset();
     mockFetch.mockResolvedValue({
       ok: true,
@@ -59,6 +63,11 @@ describe("RepositoryDocumentationContent", () => {
 
     (globalThis as unknown as { fetch: typeof fetch }).fetch =
       mockFetch as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    useParamsSpy.restore();
+    useQuerySpy.restore();
   });
 
   it("renders the Documentation card title", async () => {

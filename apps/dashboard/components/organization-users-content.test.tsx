@@ -1,55 +1,65 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import * as connectQuery from "@connectrpc/connect-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as nextNavigation from "next/navigation";
+import { toast } from "sonner";
+
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import UsersPage from "./organization-users-content";
 
-const toastSuccess = vi.fn();
-const toastError = vi.fn();
+let toastSuccessSpy: ReturnType<typeof spyMethod>;
+let toastErrorSpy: ReturnType<typeof spyMethod>;
+let toastSuccess: ReturnType<typeof spyMethod>["spy"];
+let toastError: ReturnType<typeof spyMethod>["spy"];
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let mockUseQuery: ReturnType<typeof spyMethod>["spy"];
+let useClientSpy: ReturnType<typeof spyMethod>;
+let mockUseClient: ReturnType<typeof spyMethod>["spy"];
+let useParamsSpy: ReturnType<typeof spyMethod>;
 
-const mockUseQuery = vi.fn();
 const mockRefetch = vi.fn();
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: (...args: unknown[]) => mockUseQuery(...args),
-}));
-
 const mockUpdateMemberRole = vi.fn();
 const mockDeleteMember = vi.fn();
-const mockUseClient = vi.fn();
-vi.mock("@/lib/use-client", () => ({
-  useClient: () => mockUseClient(),
-}));
-
-vi.mock("next/navigation", () => ({
-  useParams: vi.fn(() => ({ id: "org-123" })),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: toastSuccess,
-    error: toastError,
-  },
-}));
-
 const mockUseSession = vi.fn();
 
 describe("UsersPage", () => {
   beforeEach(() => {
+    toastSuccessSpy = spyMethod(toast, "success");
+    toastErrorSpy = spyMethod(toast, "error");
+    toastSuccess = toastSuccessSpy.spy;
+    toastError = toastErrorSpy.spy;
+    toastSuccess.mockImplementation(() => "" as never);
+    toastError.mockImplementation(() => "" as never);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    mockUseQuery = useQuerySpy.spy;
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    mockUseClient = useClientSpy.spy;
+    useParamsSpy = spyMethod(nextNavigation, "useParams");
+    useParamsSpy.spy.mockReturnValue({ id: "org-123" } as never);
+
     globalThis.__sessionMock = () => mockUseSession();
-    mockUseQuery.mockReset();
     mockUseSession.mockReset();
-    mockUseClient.mockReset();
     mockUpdateMemberRole.mockReset();
     mockDeleteMember.mockReset();
     mockRefetch.mockReset();
-    toastSuccess.mockReset();
-    toastError.mockReset();
 
     mockUseClient.mockReturnValue({
       updateMemberRole: mockUpdateMemberRole,
       deleteMember: mockDeleteMember,
-    });
+    } as never);
 
     mockRefetch.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    toastSuccessSpy.restore();
+    toastErrorSpy.restore();
+    useQuerySpy.restore();
+    useClientSpy.restore();
+    useParamsSpy.restore();
   });
 
   it("allows owners to invite, change roles and remove members", async () => {

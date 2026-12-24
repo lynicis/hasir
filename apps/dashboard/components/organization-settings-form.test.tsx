@@ -1,56 +1,60 @@
 
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb";
 import { render, screen, waitFor } from "@testing-library/react";
+import * as connectQuery from "@connectrpc/connect-query";
 import { Code, ConnectError } from "@connectrpc/connect";
 import userEvent from "@testing-library/user-event";
+import * as nextNavigation from "next/navigation";
+import { toast } from "sonner";
 
-import { useRegistryStore } from "@/stores/registry-store";
-import { useClient } from "@/lib/use-client";
+import * as registryStoreModule from "@/stores/registry-store";
+import * as useClientModule from "@/lib/use-client";
+import { spyMethod } from "@/test/spy-method";
 
 import { OrganizationSettingsForm } from "./organization-settings-form";
 
-const toastSuccess = vi.fn();
-const toastError = vi.fn();
+let useParamsSpy: ReturnType<typeof spyMethod>;
+let useRouterSpy: ReturnType<typeof spyMethod>;
+let useQuerySpy: ReturnType<typeof spyMethod>;
+let mockUseQuery: ReturnType<typeof spyMethod>["spy"];
+let useClientSpy: ReturnType<typeof spyMethod>;
+let mockedUseClient: ReturnType<typeof spyMethod>["spy"];
+let useRegistryStoreSpy: ReturnType<typeof spyMethod>;
+let mockedUseRegistryStore: ReturnType<typeof spyMethod>["spy"];
+let toastSuccessSpy: ReturnType<typeof spyMethod>;
+let toastErrorSpy: ReturnType<typeof spyMethod>;
+let toastSuccess: ReturnType<typeof spyMethod>["spy"];
+let toastError: ReturnType<typeof spyMethod>["spy"];
+
 const mockUseSession = vi.fn();
-
 const mockPush = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useParams: vi.fn(() => ({ id: "org-123" })),
-  useRouter: vi.fn(() => ({
-    push: mockPush,
-    replace: mockPush,
-  })),
-}));
-
-const mockUseQuery = vi.fn();
-vi.mock("@connectrpc/connect-query", () => ({
-  useQuery: (...args: unknown[]) => mockUseQuery(...args),
-}));
-
-vi.mock("@/lib/use-client", () => ({
-  useClient: vi.fn(),
-}));
-
-vi.mock("@/stores/registry-store", () => ({
-  useRegistryStore: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: toastSuccess,
-    error: toastError,
-  },
-}));
-
 const mockUpdateOrganization = vi.fn();
 const mockDeleteOrganization = vi.fn();
-const mockedUseClient = useClient as unknown as Mock;
-const mockedUseRegistryStore = useRegistryStore as unknown as Mock;
 const mockedUseSession = mockUseSession;
 
 describe("OrganizationSettingsForm", () => {
   beforeEach(() => {
+    useParamsSpy = spyMethod(nextNavigation, "useParams");
+    useParamsSpy.spy.mockReturnValue({ id: "org-123" } as never);
+    useRouterSpy = spyMethod(nextNavigation, "useRouter");
+    useRouterSpy.spy.mockReturnValue({
+      push: mockPush,
+      replace: mockPush,
+    } as never);
+    useQuerySpy = spyMethod(connectQuery, "useQuery");
+    mockUseQuery = useQuerySpy.spy;
+    useClientSpy = spyMethod(useClientModule, "useClient");
+    mockedUseClient = useClientSpy.spy;
+    useRegistryStoreSpy = spyMethod(registryStoreModule, "useRegistryStore");
+    mockedUseRegistryStore = useRegistryStoreSpy.spy;
+    toastSuccessSpy = spyMethod(toast, "success");
+    toastErrorSpy = spyMethod(toast, "error");
+    toastSuccess = toastSuccessSpy.spy;
+    toastError = toastErrorSpy.spy;
+    toastSuccess.mockImplementation(() => "" as never);
+    toastError.mockImplementation(() => "" as never);
+
     globalThis.__sessionMock = () => mockedUseSession();
     mockedUseClient.mockReturnValue({
       updateOrganization: mockUpdateOrganization,
@@ -59,16 +63,23 @@ describe("OrganizationSettingsForm", () => {
     mockUpdateOrganization.mockReset();
     mockDeleteOrganization.mockReset();
     mockPush.mockReset();
-    toastSuccess.mockReset();
-    toastError.mockReset();
     mockUseSession.mockReset();
-    mockedUseRegistryStore.mockImplementation(
-      (selector: (state: { organizationsVersion: number }) => unknown) =>
-        selector({ organizationsVersion: 0 })
-    );
+    mockedUseRegistryStore.mockImplementation(((
+      selector: (state: { organizationsVersion: number }) => unknown
+    ) => selector({ organizationsVersion: 0 })) as never);
     mockedUseSession.mockReturnValue({
       session: { user: { email: "owner@example.com" } },
     });
+  });
+
+  afterEach(() => {
+    useParamsSpy.restore();
+    useRouterSpy.restore();
+    useQuerySpy.restore();
+    useClientSpy.restore();
+    useRegistryStoreSpy.restore();
+    toastSuccessSpy.restore();
+    toastErrorSpy.restore();
   });
 
   it("shows loading state when fetching organization", () => {
@@ -552,10 +563,9 @@ describe("OrganizationSettingsForm", () => {
   it("refetches organization when organizationsVersion is greater than zero", async () => {
     const mockRefetch = vi.fn();
 
-    mockedUseRegistryStore.mockImplementation(
-      (selector: (state: { organizationsVersion: number }) => unknown) =>
-        selector({ organizationsVersion: 1 })
-    );
+    mockedUseRegistryStore.mockImplementation(((
+      selector: (state: { organizationsVersion: number }) => unknown
+    ) => selector({ organizationsVersion: 1 })) as never);
 
     mockUseQuery.mockReturnValue({
       data: {
