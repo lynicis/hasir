@@ -1,4 +1,4 @@
-import { vi } from "bun:test";
+import { spyOn } from "bun:test";
 
 /**
  * Spies on an object method (including module namespace exports) and restores
@@ -14,7 +14,7 @@ export function spyMethod<T extends object, K extends keyof T>(
     getMockImplementation?: () => ((...args: unknown[]) => unknown) | undefined;
   };
   const previous = current?.getMockImplementation?.();
-  const spy = vi.spyOn(target, key as never);
+  const spy = spyOn(target, key as never);
   spy.mockClear();
   return {
     spy,

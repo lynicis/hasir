@@ -1,12 +1,12 @@
 import type { Repository } from "@hasir/proto/gen/js/registry/v1/registry_pb";
 
 import { getFileTree, getFilePreview } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { NodeType } from "@hasir/proto/gen/js/registry/v1/registry_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import * as connectQuery from "@connectrpc/connect-query";
 import userEvent from "@testing-library/user-event";
 import { ConnectError } from "@connectrpc/connect";
-import { afterEach } from "bun:test";
 
 import { RepositoryContext } from "@/lib/repository-context";
 import * as useClientModule from "@/lib/use-client";
