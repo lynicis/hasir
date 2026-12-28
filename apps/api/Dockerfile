@@ -110,7 +110,7 @@ cargo install --locked --root /tools --target "$TARGET" protoc-gen-prost@0.5.0 p
 EOF
 
 # This Bookworm slim manifest includes s390x as well as the other five API targets.
-FROM debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 WORKDIR /usr/src/app
 ARG DEBIAN_FRONTEND=noninteractive
 # Keep the two man pages registered by update-alternatives on the slim image.
