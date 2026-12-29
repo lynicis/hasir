@@ -1,5 +1,12 @@
 # hasir-landing
 
+## 1.2.3
+
+### Patch Changes
+
+- Updated dependencies [77bc3e9]
+  - @hasir/ui@0.0.1
+
 ## 1.2.2
 
 ### Patch Changes
