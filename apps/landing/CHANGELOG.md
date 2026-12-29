@@ -1,5 +1,11 @@
 # hasir-landing
 
+## 1.2.2
+
+### Patch Changes
+
+- 346d917: Redesign the landing page around a Git push with switchable SDK and API documentation examples and self-hosting guides.
+
 ## 1.2.1
 
 ### Patch Changes
