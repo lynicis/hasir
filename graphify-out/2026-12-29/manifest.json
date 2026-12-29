@@ -60,9 +60,9 @@
     "semantic_hash": "a04db91475551120335de7950cd65e0b"
   },
   "apps/api/go.mod": {
-    "mtime": 1798099984.814665,
-    "seen": 1798099989.106098,
-    "ast_hash": "f8de4df370e07eafb4671eb223ea6a44",
+    "mtime": 1798554095.8290243,
+    "seen": 1798554098.956735,
+    "ast_hash": "bc13446d59d58d637676941dcfe31037",
     "semantic_hash": ""
   },
   "apps/api/internal/handler.go": {
@@ -1704,9 +1704,9 @@
     "semantic_hash": ""
   },
   "apps/dashboard/package.json": {
-    "mtime": 1798099984.8171194,
-    "seen": 1798099989.108819,
-    "ast_hash": "c52332dabdc420baee7ec658f52279c4",
+    "mtime": 1798555757.379368,
+    "seen": 1798555760.617366,
+    "ast_hash": "3cfa966cde584b8f2c306148de7c802b",
     "semantic_hash": ""
   },
   "apps/dashboard/postcss.config.mjs": {
@@ -1854,9 +1854,9 @@
     "semantic_hash": ""
   },
   "apps/landing/package.json": {
-    "mtime": 1798099984.818618,
-    "seen": 1798099989.109068,
-    "ast_hash": "0628be0f97d5571e03ec1cdc3188d18c",
+    "mtime": 1798555757.379556,
+    "seen": 1798555760.617654,
+    "ast_hash": "b5fbad57c5ca2eecfd3f09777f2a02ec",
     "semantic_hash": ""
   },
   "apps/landing/postcss.config.mjs": {
@@ -1903,8 +1903,8 @@
   },
   "deploy/docker/shared/docker-bake.hcl": {
     "mtime": 1795168529.972218,
-    "seen": 1798546609.501962,
-    "ast_hash": "4fa3ae9310ead29deab3db44b5821271",
+    "seen": 1798553522.834634,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/package.json": {
@@ -1926,9 +1926,9 @@
     "semantic_hash": "b2d87b84a487e5b60b26a8bd311ac6ac"
   },
   "package.json": {
-    "mtime": 1798099984.8203762,
-    "seen": 1798099989.10923,
-    "ast_hash": "88dd7405841a108414a84eff0f379a8a",
+    "mtime": 1798555757.3803334,
+    "seen": 1798555760.617876,
+    "ast_hash": "baf050288af9963aa9e33e1e3badc695",
     "semantic_hash": ""
   },
   "packages/eslint-config/base.js": {
@@ -1944,9 +1944,9 @@
     "semantic_hash": "4e1ffea0042d39d710b5819613e90377"
   },
   "packages/eslint-config/package.json": {
-    "mtime": 1798099984.8205636,
-    "seen": 1798099989.109249,
-    "ast_hash": "f33a6a5108f16d4c27a7802662b8afb4",
+    "mtime": 1798555757.3804305,
+    "seen": 1798555760.617899,
+    "ast_hash": "dc93767e0d6f0f3d7a78f8e51116e767",
     "semantic_hash": ""
   },
   "packages/eslint-config/react-internal.js": {
@@ -2226,9 +2226,9 @@
     "semantic_hash": "97aa23a52c6814e27aca3f33df682a41"
   },
   "packages/ui/package.json": {
-    "mtime": 1798099984.8212183,
-    "seen": 1798099989.109744,
-    "ast_hash": "afbe9ff7ee61ebb211aa08d9f690c44c",
+    "mtime": 1798555757.3805947,
+    "seen": 1798555760.618516,
+    "ast_hash": "2eac204e87b76498bd2cf1bd3d9a6928",
     "semantic_hash": ""
   },
   "packages/ui/postcss.config.mjs": {
@@ -3948,9 +3948,9 @@
     "semantic_hash": ""
   },
   "apps/dashboard/CHANGELOG.md": {
-    "mtime": 1797330696.0086524,
-    "seen": 1798099989.112853,
-    "ast_hash": "ff806c19b4a96d0c83fbf59e00f97519",
+    "mtime": 1798555757.3792582,
+    "seen": 1798555760.621846,
+    "ast_hash": "1d61d1717d1be267f15448c6f9271b38",
     "semantic_hash": ""
   },
   "apps/dashboard/README.md": {
@@ -3966,9 +3966,9 @@
     "semantic_hash": ""
   },
   "apps/landing/CHANGELOG.md": {
-    "mtime": 1797330696.0097024,
-    "seen": 1798099989.112875,
-    "ast_hash": "c6371af9e6d825ab4db877a7f126a919",
+    "mtime": 1798555757.3794644,
+    "seen": 1798555760.621878,
+    "ast_hash": "8756d8bcd6f2b7fdedc9765d8cb97845",
     "semantic_hash": ""
   },
   "deploy/docker/AGENTS.md": {
@@ -4015,44 +4015,44 @@
   },
   "deploy/helm/charts/hasir/templates/api-deployment.yaml": {
     "mtime": 1797267579.2547116,
-    "seen": 1798546609.501964,
-    "ast_hash": "9cb125bb2aadd0d39424aabad76a187c",
+    "seen": 1798553522.834636,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/templates/api-pvc.yaml": {
     "mtime": 1797267579.2548087,
-    "seen": 1798546609.501965,
-    "ast_hash": "68d60e2fcb975ce6b78dd63c62f8ab40",
+    "seen": 1798553522.834636,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/templates/api-service.yaml": {
     "mtime": 1785251297.7385182,
-    "seen": 1798546609.501965,
-    "ast_hash": "c3061aa95ea650261980f7eab5ebd80b",
+    "seen": 1798553522.8346372,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/templates/configmap.yaml": {
     "mtime": 1797267579.2549741,
-    "seen": 1798546609.501965,
-    "ast_hash": "1589975d450a073bad6dc41cda2f7f04",
+    "seen": 1798553522.8346372,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/templates/dash-deployment.yaml": {
     "mtime": 1797267579.255173,
-    "seen": 1798546609.501966,
-    "ast_hash": "3be1793523e455b1dc7bc40b8a99925e",
+    "seen": 1798553522.834638,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/templates/dash-service.yaml": {
     "mtime": 1785251297.7387812,
-    "seen": 1798546609.501966,
-    "ast_hash": "e2780e78f96b733307701e4d90fc8ac7",
+    "seen": 1798553522.834638,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/templates/ingress.yaml": {
     "mtime": 1785251297.7388558,
-    "seen": 1798546609.5019672,
-    "ast_hash": "cd834ae73def23825756ddf5fad4e205",
+    "seen": 1798553522.834639,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "deploy/helm/charts/hasir/values.yaml": {
@@ -4657,8 +4657,8 @@
   },
   "deploy/helm/charts/hasir/templates/networkpolicy.yaml": {
     "mtime": 1795119328.5819602,
-    "seen": 1798546609.5019672,
-    "ast_hash": "4f9646ad52456fc962b539fb7d427b0c",
+    "seen": 1798553522.834639,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   ".agents/skills/shadcn/assets/showcase/preview-states.css": {
@@ -5141,12 +5141,6 @@
     "ast_hash": "0dab6201dd1c9b57b5aae331ec0c0a9c",
     "semantic_hash": ""
   },
-  ".changeset/famous-buttons-own.md": {
-    "mtime": 1798546107.224593,
-    "seen": 1798546110.3774312,
-    "ast_hash": "e58170ad288466b3488fdab8c04067cc",
-    "semantic_hash": ""
-  },
   "openspec/changes/dashboard-sidebar/design.md": {
     "mtime": 1798546107.2256734,
     "seen": 1798546110.378339,
@@ -5163,12 +5157,6 @@
     "mtime": 1798546436.157428,
     "seen": 1798546446.144969,
     "ast_hash": "1a25abbedefb110df99cf1a58a447414",
-    "semantic_hash": ""
-  },
-  ".changeset/fiery-trees-train.md": {
-    "mtime": 1798546436.1579015,
-    "seen": 1798546446.149539,
-    "ast_hash": "ef0636d7ecee17962f02dc5982b0dbc8",
     "semantic_hash": ""
   },
   "openspec/changes/redesign-landing/design.md": {
@@ -5205,6 +5193,12 @@
     "mtime": 1785251297.700686,
     "seen": 1798546656.472167,
     "ast_hash": "6d1acc0ef5953374b3dd282e7cf5c752",
+    "semantic_hash": ""
+  },
+  "packages/ui/CHANGELOG.md": {
+    "mtime": 1798555757.3805006,
+    "seen": 1798555760.6227698,
+    "ast_hash": "9e7c7f19656cd0ab0445443df500e73e",
     "semantic_hash": ""
   }
 }
