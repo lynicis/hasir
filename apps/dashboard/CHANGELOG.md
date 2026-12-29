@@ -1,5 +1,12 @@
 # hasir-dashboard
 
+## 1.5.1
+
+### Patch Changes
+
+- ddb7783: Show organization settings beside the repository list, with a compact organization picker and header on phones.
+- Update dashboard dependencies (Connect, OpenTelemetry, React Query, Framer Motion, Lucide, React Hook Form, Zustand, and dev tooling) and align Next.js with the workspace override.
+
 ## 1.5.0
 
 ### Minor Changes
