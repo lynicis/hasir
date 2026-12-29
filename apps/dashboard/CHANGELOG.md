@@ -1,5 +1,12 @@
 # hasir-dashboard
 
+## 1.5.2
+
+### Patch Changes
+
+- Updated dependencies [77bc3e9]
+  - @hasir/ui@0.0.1
+
 ## 1.5.1
 
 ### Patch Changes
