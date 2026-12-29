@@ -678,6 +678,7 @@ app/
 - **Auth pages:** Centered `Card` at `max-w-md`, minimal chrome, no header.
 - **Docs pages:** Public, no header, standalone layout (e.g. SSH configuration guide).
 - **Authenticated pages:** `HeaderClient` at top, content below. No fixed sidebar at the app level — sidebars are per-entity (org, repo).
+- **Dashboard:** Keep organization filters and settings in a left sidebar, switching to a picker below the Repositories heading on phones. Stack the organization slug above the repository name, with visibility on the right. Show the page's repository count separately from page navigation. On phones, compact header actions to icons so search stays usable.
 - **Entity detail pages (org, repo):** Two-column layout — left sidebar nav (tabs) + right content area. Sidebar rendered as vertical `Tabs` list with Radix.
 - **Settings / profile pages:** Single-column centered content at `max-w-2xl`, cards stacked vertically.
 

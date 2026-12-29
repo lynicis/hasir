@@ -1,6 +1,7 @@
 import { getOrganizations } from "@hasir/proto/gen/js/organization/v1/organization-OrganizationService_connectquery"
 import { getRepositories } from "@hasir/proto/gen/js/registry/v1/registry-RegistryService_connectquery"
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
+import { Visibility } from "@hasir/proto/gen/js/shared/visibility_pb"
 import { render, screen, waitFor } from "@testing-library/react"
 import * as connectQuery from "@connectrpc/connect-query"
 import userEvent from "@testing-library/user-event"
@@ -30,6 +31,7 @@ const mockRepositories = [
     organizationId: "org-1",
     slug: "payment-protos",
     organizationSlug: "acme-corp",
+    visibility: Visibility.PRIVATE,
   },
   { id: "repo-2", name: "analytics-protos", organizationId: "org-2" },
   { id: "repo-3", name: "core-registry", organizationId: "org-3" },
@@ -104,9 +106,16 @@ describe("Dashboard", () => {
       "href",
       "/organization/acme-corp"
     )
-    expect(screen.getByText("payment-protos").closest("a")).toHaveAttribute(
+    const payment = screen.getByText("payment-protos").closest("a")
+    expect(payment).toHaveAttribute(
       "href",
       "/repositories/acme-corp/payment-protos"
+    )
+    expect(payment).toHaveTextContent("acme-corp")
+    expect(payment).toHaveTextContent("Private")
+    expect(screen.getByText("analytics-protos").closest("a")).toHaveAttribute(
+      "href",
+      "/repository/repo-2"
     )
   })
 
@@ -161,7 +170,9 @@ describe("Dashboard", () => {
     render(<Dashboard />)
 
     await waitFor(() => {
-      expect(screen.getByText("4 repos")).toBeInTheDocument()
+      expect(
+        screen.getByText("4 repositories on this page")
+      ).toBeInTheDocument()
     })
   })
 
@@ -299,6 +310,12 @@ describe("Dashboard", () => {
       expect(toastError).toHaveBeenCalledWith(
         "Error occurred while fetching repositories"
       )
+      expect(
+        screen.getByText("Failed to load repositories")
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText("No repositories found")
+      ).not.toBeInTheDocument()
     })
   })
 
@@ -385,7 +402,7 @@ describe("Dashboard", () => {
 
     await user.click(hasirLabsButton)
 
-    expect(hasirLabsButton.parentElement?.className).toContain("bg-accent")
+    expect(hasirLabsButton).toHaveAttribute("aria-pressed", "true")
   })
 
   describe("Pagination", () => {
@@ -514,7 +531,12 @@ describe("Dashboard", () => {
         ).toBeInTheDocument()
       })
 
+      await user.click(
+        screen.getByRole("button", { name: "Next repository page" })
+      )
+      expect(screen.getByText("2 of 2")).toBeInTheDocument()
       await user.click(screen.getByRole("button", { name: "Acme Corp" }))
+      expect(screen.getByText("1 of 2")).toBeInTheDocument()
 
       const repoCalls = mockUseQuery.mock.calls.filter(
         (call: unknown[]) => call[0] === getRepositories

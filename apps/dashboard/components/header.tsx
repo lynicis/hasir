@@ -133,7 +133,7 @@ export function Header() {
 
   return (
     <>
-      <header className="mx-auto mt-4 flex w-full max-w-6xl items-center gap-4 rounded-md border bg-card px-4 py-2">
+      <header className="mx-auto mt-4 flex w-full max-w-6xl items-center gap-2 rounded-md border bg-card px-2 py-2 sm:gap-4 sm:px-4">
         <Link
           href="/dashboard"
           className="flex items-center gap-2 text-base font-medium text-foreground"
@@ -152,10 +152,10 @@ export function Header() {
             height={20}
             className="size-5 block dark:hidden"
           />
-          <span>Hasir</span>
+          <span className="hidden sm:inline">Hasir</span>
         </Link>
-        <div className="flex flex-1 justify-center">
-          <div className="relative w-full max-w-xl">
+        <div className="flex min-w-0 flex-1 justify-center">
+          <div className="relative min-w-0 w-full max-w-xl">
             <Search
               className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2"
               aria-hidden="true"
@@ -164,7 +164,7 @@ export function Header() {
               ref={searchRef}
               type="search"
               placeholder="Search..."
-              className="h-9 rounded-md border-0 bg-muted pl-9 pr-16 text-sm shadow-none focus-visible:ring-1 [&::-webkit-search-cancel-button]:hidden"
+              className="h-9 rounded-md border-0 bg-muted pl-9 pr-2 text-sm shadow-none focus-visible:ring-1 sm:pr-16 [&::-webkit-search-cancel-button]:hidden"
               aria-label="Search"
               value={searchQuery}
               onChange={(e) => {
@@ -204,7 +204,7 @@ export function Header() {
             />
             <InputGroupAddon
               align="inline-end"
-              className="absolute inset-y-0 right-3"
+              className="absolute inset-y-0 right-3 hidden sm:flex"
             >
               <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
               <Kbd className="pointer-events-none select-none text-[10px]">
@@ -231,14 +231,14 @@ export function Header() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <Popover
             open={isCreatePopoverOpen}
             onOpenChange={setIsCreatePopoverOpen}
           >
             <PopoverTrigger render={<Button variant="default" size="default" className="gap-1.5" />}>
               <Plus className="size-4" aria-hidden="true" />
-              <span>Create</span>
+              <span className="sr-only sm:not-sr-only">Create</span>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-52">
               <div className="flex flex-col gap-1">

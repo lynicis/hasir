@@ -124,6 +124,19 @@ describe("Header", () => {
     ).toBeInTheDocument();
   });
 
+  it("clears a search with Escape without leaving the input", async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<Header />);
+
+    const search = screen.getByRole("searchbox", { name: /search/i });
+    await user.type(search, "proto");
+    expect(search).toHaveValue("proto");
+    await user.keyboard("{Escape}");
+
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+  });
+
   it("focuses the search input when ⌘K is pressed", () => {
     renderWithQueryClient(<Header />);
 
