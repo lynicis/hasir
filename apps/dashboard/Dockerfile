@@ -1,4 +1,4 @@
-FROM oven/bun:1.4-alpine AS build
+FROM oven/bun:1.5-alpine AS build
 WORKDIR /app
 
 # Copy root package files and all workspace member package.jsons
