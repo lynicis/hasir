@@ -1,6 +1,6 @@
 {
   "name": "hasir-landing",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "private": true,
   "scripts": {
     "dev": "vite dev --port 3001",

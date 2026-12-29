@@ -1,5 +1,13 @@
 # hasir-dashboard
 
+## 1.5.1
+
+### Patch Changes
+
+- ddb7783: Show organization settings beside the repository list, with a compact organization picker and header on phones.
+- Updated dependencies [77bc3e9]
+  - @hasir/ui@0.0.1
+
 ## 1.5.0
 
 ### Minor Changes
