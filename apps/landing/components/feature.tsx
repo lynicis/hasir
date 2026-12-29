@@ -1,67 +1,33 @@
-interface FeatureItem {
-  title: string;
-  desc: string;
-  spec: string;
-}
+import { Blocks, GitFork, ShieldCheck } from "lucide-react"
 
-const FEATURES: FeatureItem[] = [
+const features = [
   {
-    title: "Git-over-SSH push",
-    desc: "Push .proto files with plain git push over a custom SSH server built for schemas.",
-    spec: "ssh :2222",
+    icon: GitFork,
+    title: "Git in, Git out",
+    text: "Push over SSH or HTTP. Install a client from a read-only Git repository pinned to the exact schema commit.",
   },
   {
-    title: "Automatic SDK generation",
-    desc: "Every push validates and packages client SDKs for TypeScript, JavaScript, and Go.",
-    spec: "ts, js, go",
+    icon: Blocks,
+    title: "12 built-in generators",
+    text: "Choose targets for Go, JavaScript, TypeScript, Java, C# and Rust, or let Hasir match them to your buf.gen.yaml.",
   },
   {
-    title: "Buf-native validation",
-    desc: "Definitions are checked for breaking changes and lint rules before they land.",
-    spec: "buf breaking",
+    icon: ShieldCheck,
+    title: "Access on your terms",
+    text: "Manage organizations, repositories and SSH keys in the dashboard. Assign owner, author or reader roles to your team.",
   },
-  {
-    title: "Postgres-backed registry",
-    desc: "Every schema version is stored, indexed, and queryable from a single source of truth.",
-    spec: "postgresql",
-  },
-  {
-    title: "Org & repo management",
-    desc: "Manage organizations, repositories, and permissions from one dashboard.",
-    spec: "role-based",
-  },
-  {
-    title: "SSH key authentication",
-    desc: "Developers authenticate with their own SSH keys, with no shared tokens and no leaks.",
-    spec: "ed25519 / rsa",
-  },
-];
+]
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="hl-section--ruled">
-      <div className="container">
-        <div className="hl-arch-head">
-          <h2>Built around Git-SSH, buf, and Postgres.</h2>
-          <p className="lead">
-            For teams who treat protobuf definitions as source of truth.
-          </p>
+    <section className="wrap features" id="features" aria-label="Features">
+      {features.map(({ icon: Icon, title, text }) => (
+        <div key={title}>
+          <Icon />
+          <h2>{title}</h2>
+          <p>{text}</p>
         </div>
-
-        <ul className="hl-arch-matrix">
-          {FEATURES.map((feature) => (
-            <li key={feature.title} className="hl-arch-cell">
-              <div className="hl-arch-cell__body">
-                <h3>{feature.title}</h3>
-                <p>{feature.desc}</p>
-              </div>
-              <div className="hl-arch-cell__foot">
-                <span className="hl-arch-cell__token">{feature.spec}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
+      ))}
     </section>
-  );
+  )
 }

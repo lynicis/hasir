@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_changeset_fiery_trees_train_md", "label": "fiery-trees-train.md", "file_type": "document", "node_kind": "page", "source_file": ".changeset/fiery-trees-train.md", "source_location": "L1", "frontmatter": {"@hasir/ui": "patch", "hasir-landing": "patch"}}], "edges": [], "raw_calls": [], "input_tokens": 0, "output_tokens": 0}

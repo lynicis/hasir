@@ -1,80 +1,43 @@
-import { WorkflowStep } from "./workflow-section";
+import { FileCode2, GitBranch, GitCommitHorizontal } from "lucide-react"
+
+import { LanguagesSection } from "./language"
 
 export function WorkflowSection() {
   return (
-    <section id="workflow" className="hl-section--surface">
-      <div className="container">
-        <div className="hl-pinned-workflow">
-          <div className="hl-pinned-workflow__left">
-            <h2>From commit to client SDK, automatically.</h2>
-
-            <ol className="hl-phase-ledger">
-              <WorkflowStep
-                number="01"
-                title="Push your schema"
-                description="Commit .proto files and push over Git-SSH, just like any other repository."
-              />
-              <WorkflowStep
-                number="02"
-                title="Buf validates on receipt"
-                description="Breaking-change detection and lint rules run before anything is accepted."
-              />
-              <WorkflowStep
-                number="03"
-                title="SDKs ship themselves"
-                description="Worker pools generate and publish client SDKs for TypeScript, JavaScript, and Go."
-              />
-            </ol>
+    <section className="wrap" id="workflow" aria-label="From schema to client">
+      <div className="example">
+        <div className="push">
+          <h2>
+            <span>$</span> git push origin main
+          </h2>
+          <span className="branch">
+            <GitBranch /> main
+          </span>
+          <span>
+            <GitCommitHorizontal /> a3f9c1e
+          </span>
+        </div>
+        <div className="panes">
+          <div className="source">
+            <h3 className="file">
+              <FileCode2 /> user.proto
+            </h3>
+            <pre>
+              <code>
+                <b>syntax</b> = <em>{'"proto3"'}</em>;{"\n\n"}
+                <b>service</b> <i>UserService</i> {"{\n  "}
+                <b>rpc</b> GetUser(<i>GetUserRequest</i>) <b>returns</b> (
+                <i>User</i>);{"\n}\n\n"}
+                <b>message</b> <i>GetUserRequest</i> {"{\n  "}
+                <b>string</b> id = <em>1</em>;{"\n}\n\n"}
+                <b>message</b> <i>User</i> {"{\n  "}
+                <b>string</b> name = <em>1</em>;{"\n}"}
+              </code>
+            </pre>
           </div>
-
-          <div
-            className="hl-pipeline-spec"
-            data-slot="workflow"
-            data-kind="product"
-            data-alt="Hasir server-side buf validation rules and buf.gen.yaml SDK generation pipeline"
-          >
-            <div className="hl-pipeline-spec__pane">
-              <div className="hl-pipeline-spec__head">
-                <span className="text-ink font-medium">buf.gen.yaml</span>
-                <span className="text-muted">Repository config</span>
-              </div>
-              <pre className="hl-pipeline-spec__code text-muted">
-                <span className="text-ink">version:</span> v2{"\n"}
-                <span className="text-ink">plugins:</span>
-                {"\n"}
-                {"  "}- <span className="text-ink">remote:</span>{" "}
-                buf.build/protocolbuffers/go{"\n"}
-                {"  "}- <span className="text-ink">remote:</span>{" "}
-                buf.build/community/typescript{"\n"}
-                <span className="text-accent">
-                  {"  "}+ hasir: auto-publish on push
-                </span>
-              </pre>
-            </div>
-
-            <div className="hl-pipeline-spec__pane">
-              <div className="hl-pipeline-spec__head">
-                <span className="text-ink font-medium">
-                  Server pre-receive gate
-                </span>
-                <span className="text-accent font-mono tabular-nums">
-                  0 breaking
-                </span>
-              </div>
-              <pre className="hl-pipeline-spec__code text-muted">
-                <span className="text-ink">buf lint</span> STANDARD{"\n"}
-                <span className="text-ink">buf breaking</span> --against
-                .git#branch=main{"\n"}
-                <span className="text-accent">
-                  pass WIRE_JSON compatibility verified
-                </span>
-                {"\n"}
-                worker-pool: queued go-connectrpc, js-connectrpc
-              </pre>
-            </div>
-          </div>
+          <LanguagesSection />
         </div>
       </div>
     </section>
-  );
+  )
 }
